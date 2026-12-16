@@ -1,0 +1,109 @@
+/* CALL RECORDER for the BB Leads System (16 Dec 2026). Desk only: the laptop listens to a phone on speaker.
+   One person sees it (code 'th'); the database enforces that, this file only hides the button.
+   Audio: private bucket call-recordings. Row: lead_call_notes. No yes from the caller, no upload. */
+(function(){
+const BUCKET='call-recordings',TABLE='lead_call_notes',MAX=3600,LINE='This call is recorded so I can keep proper notes. Is that okay?';
+const cache=new Map();let rec=null,url=null;
+const mine=()=>typeof currentUser!=='undefined'&&!!currentUser&&currentUser.code==='th'&&!isDemoMode;
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const MIC='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
+const css=document.createElement('style');css.textContent=`
+.rc-card{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px 16px;margin:0 0 16px}
+.rc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rc-t{font-size:14px;font-weight:700;color:var(--text)}.rc-s{font-size:12px;line-height:1.5;color:var(--text-2);margin-top:2px}
+.rc-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.rc-btn:hover{background:var(--surface-3)}.rc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.rc-btn:disabled{opacity:.5;cursor:default}
+.rc-btn.go{background:#b91c1c;border-color:#b91c1c;color:#fff}.rc-btn.go:hover{background:#991b1b}
+.rc-btn.yes{background:#15803d;border-color:#15803d;color:#fff}.rc-btn.yes:hover{background:#166534}
+.rc-row{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
+.rc-line{display:flex;align-items:center;gap:8px}.rc-line .rc-when{flex:1;min-width:0;font-size:13px;color:var(--text)}
+.rc-row audio{width:100%;height:40px;margin-top:10px;display:block}
+.rc-phone{display:none}
+@media(max-width:820px){.rc-desk{display:none}.rc-phone{display:block}}
+#rcBar{position:fixed;left:24px;bottom:24px;width:400px;max-width:calc(100vw - 48px);z-index:250;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#rcBar .rc-head{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+#rcBar .rc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rcBar .rc-time{font-variant-numeric:tabular-nums}
+#rcBar .rc-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none}
+#rcBar .rc-say{font-size:15px;line-height:1.5;margin:12px 0 0}
+#rcBar .rc-note{font-size:13px;line-height:1.5;color:var(--text-2);margin:10px 0 0}
+#rcBar .rc-meter{height:6px;border-radius:3px;background:var(--surface-3);margin-top:12px;overflow:hidden}
+#rcBar .rc-meter i{display:block;height:100%;width:100%;background:#22c55e;transform:scaleX(0);transform-origin:left}
+#rcBar .rc-acts{display:flex;gap:8px;margin-top:14px}#rcBar .rc-acts .rc-btn{flex:1}
+body:has(#rcBar) #bbpush-pill{display:none!important}`;document.head.appendChild(css);
+
+/* ---------- the card on the lead ---------- */
+window.recCard=function(lead){if(!mine())return '';load(lead.id);
+return `<div class="rc-card" id="rcCard" data-lead="${lead.id}"><div class="rc-top"><div><div class="rc-t">Call recording</div><div class="rc-s rc-desk">Put the phone on speaker beside this laptop. Only you can open these.</div><div class="rc-s rc-phone">Record from the laptop. You can listen here. Only you can open these.</div></div><button class="rc-btn go rc-desk" id="rcStart" onclick="recStart(${lead.id})"${rec?' disabled':''}>${MIC} ${rec?(rec.lead===lead.id?'Recording':'Busy'):'Record'}</button></div><div id="rcList">${list(lead.id)}</div></div>`;};
+function list(id){const c=cache.get(id);if(!c)return '';if(c.err)return `<div class="rc-row rc-s">Could not load the recordings. <button class="rc-btn" onclick="recReload(${id})">Try again</button></div>`;
+return c.rows.map(r=>`<div class="rc-row" data-rec="${r.id}"><div class="rc-line"><div class="rc-when">${fmtDateTime(r.created_at)} · ${clock(r.seconds)}</div><button class="rc-btn" onclick="recPlay('${r.id}')">Listen</button><button class="rc-btn" onclick="recDelete('${r.id}')">Delete</button></div></div>`).join('');}
+function paint(id){const card=document.getElementById('rcCard');if(card&&+card.dataset.lead===id)document.getElementById('rcList').innerHTML=list(id);}
+function cardBtn(){const b=document.getElementById('rcStart'),c=document.getElementById('rcCard');if(!b||!c)return;b.disabled=!!rec;b.innerHTML=MIC+' '+(rec?(rec.lead===+c.dataset.lead?'Recording':'Busy'):'Record');}
+async function load(id,force){if(cache.has(id)&&!force)return;const had=cache.get(id);if(!had)cache.set(id,{rows:[]});
+try{const{data,error}=await sbClient.from(TABLE).select('id,audio_path,seconds,created_at').eq('pipeline_id',id).order('created_at',{ascending:false});if(error)throw error;cache.set(id,{rows:data||[]});}catch(e){console.warn('recordings',e);cache.set(id,{rows:[],err:true});}paint(id);}
+window.recReload=id=>load(id,true);
+function find(rid){for(const[id,c]of cache){const r=c.rows.find(x=>x.id===rid);if(r)return{id,r};}return null;}
+window.recPlay=async function(rid){const f=find(rid),row=document.querySelector(`[data-rec="${rid}"]`);if(!f||!row)return;const btn=row.querySelector('button'),old=row.querySelector('audio');
+if(old){old.remove();btn.textContent='Listen';return;}
+btn.disabled=true;btn.textContent='Opening';
+const{data,error}=await sbClient.storage.from(BUCKET).download(f.r.audio_path);btn.disabled=false;
+if(error||!data){btn.textContent='Listen';toast('Could not open the recording. Try again','error');return;}
+document.querySelectorAll('#rcList audio').forEach(a=>{a.closest('.rc-row').querySelector('button').textContent='Listen';a.remove();});
+if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(data);
+const a=document.createElement('audio');a.controls=true;a.setAttribute('controlsList','nodownload');a.src=url;btn.textContent='Close';row.appendChild(a);
+/* Chrome writes no length into a recording, so the slider is dead until the end is visited once */
+a.addEventListener('loadedmetadata',()=>{if(a.duration===Infinity){a.addEventListener('timeupdate',()=>{a.currentTime=0;a.play().catch(()=>{});},{once:true});a.currentTime=1e101;}else a.play().catch(()=>{});},{once:true});};
+window.recDelete=async function(rid){const f=find(rid);if(!f||!confirm('Delete this recording for good? It cannot be brought back.'))return;
+const s=await sbClient.storage.from(BUCKET).remove([f.r.audio_path]);if(s.error){toast('Could not delete it. Try again','error');return;}
+const d=await sbClient.from(TABLE).delete().eq('id',rid).select('id');if(d.error||!d.data.length){toast('The sound is gone but the line stayed. Press Delete again','error');return;}
+cache.get(f.id).rows=cache.get(f.id).rows.filter(x=>x.id!==rid);paint(f.id);toast('Recording deleted');};
+
+/* ---------- recording ---------- */
+window.recStart=async function(id){if(rec||!mine())return;const lead=allLeads.find(l=>l.id===id);if(!lead)return;
+if(!navigator.mediaDevices||!window.MediaRecorder){toast('This browser cannot record. Use Chrome','error');return;}
+if(typeof micStop==='function')micStop();
+const me=rec={lead:id,name:lead.name||'',state:'asking',chunks:[],yes:null,secs:0,peak:0,quiet:0};cardBtn();bar();
+let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});}
+catch(e){if(rec===me)end();toast(e&&e.name==='NotFoundError'?'No microphone found on this computer':'The microphone is blocked. Allow it beside the web address, then press Record again','error');return;}
+if(rec!==me){stream.getTracks().forEach(t=>t.stop());return;}
+const type=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+try{me.mr=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:32000},type?{mimeType:type}:{}));
+me.stream=stream;me.mr.ondataavailable=e=>{if(e.data&&e.data.size)me.chunks.push(e.data);};
+stream.getAudioTracks()[0].onended=()=>{if(rec===me&&me.state==='live'){if(me.yes)recStop();else{recDrop();toast('The microphone was unplugged. Nothing was saved','error');}}};
+me.mr.start(1000);}catch(e){stream.getTracks().forEach(t=>t.stop());end();toast('Could not start recording. Try again','error');return;}
+me.t0=performance.now();me.state='live';
+try{me.ctx=new AudioContext();me.ctx.resume().catch(()=>{});me.an=me.ctx.createAnalyser();me.an.fftSize=8192;me.ctx.createMediaStreamSource(stream).connect(me.an);me.buf=new Float32Array(8192);}catch(e){}
+me.tick=setInterval(()=>tick(me),200);try{me.lock=await navigator.wakeLock.request('screen');if(rec!==me)me.lock.release();}catch(e){}bar();};
+function tick(me){if(rec!==me||me.state!=='live')return;if(!mine()){recDrop();return;}
+me.secs=(performance.now()-me.t0)/1000;const t=document.getElementById('rcTime');if(t)t.textContent=clock(me.secs);
+if(me.an){me.an.getFloatTimeDomainData(me.buf);let s=0;for(const v of me.buf)s+=v*v;const lv=Math.sqrt(s/me.buf.length);const m=document.getElementById('rcLevel');if(m)m.style.transform=`scaleX(${Math.min(1,lv*8).toFixed(2)})`;
+if(lv>.004){me.heard=me.secs;}const q=me.secs-(me.heard||0)>10;if(q!==me.quiet){me.quiet=q;const n=document.getElementById('rcQuiet');if(n)n.hidden=!q;}}
+if(me.secs>=MAX){if(me.yes)recStop();else{recDrop();toast('An hour passed with no yes, so nothing was saved','error');}}}
+window.recYes=function(){if(!rec||rec.state!=='live'||rec.yes)return;rec.yes=new Date().toISOString();bar();};
+window.recNo=function(){recDrop();toast('Thrown away. Nothing was saved');};
+window.recBin=function(){if(rec&&confirm('Throw this recording away? Nothing will be saved.'))recDrop();};
+window.recStop=function(){const me=rec;if(!me||me.state!=='live'||!me.yes)return;me.secs=Math.min(MAX,Math.max(1,Math.round((performance.now()-me.t0)/1000)));me.state='saving';clearInterval(me.tick);bar();
+const done=()=>{off(me);me.blob=new Blob(me.chunks,{type:(me.mr.mimeType||'audio/webm').split(';')[0]});me.chunks=[];save(me);};
+if(me.mr.state==='inactive')done();else{me.mr.onstop=done;me.mr.stop();}};
+async function save(me){me.state='saving';bar();try{
+if(!me.blob.size)throw new Error('empty');
+if(!me.path){const p=me.lead+'/'+crypto.randomUUID()+({'audio/mp4':'.m4a','audio/ogg':'.ogg'}[me.blob.type]||'.webm');const u=await sbClient.storage.from(BUCKET).upload(p,me.blob,{contentType:me.blob.type});if(u.error)throw u.error;me.path=p;}
+const r=await sbClient.from(TABLE).insert({pipeline_id:me.lead,lead_name:me.name,audio_path:me.path,consent_said:true,consent_at:me.yes,seconds:me.secs});if(r.error)throw r.error;
+if(rec===me)end();toast('Call saved on '+(me.name||'the lead'));load(me.lead,true);
+}catch(e){console.warn('save recording',e);if(rec===me){me.state='failed';bar();}}}
+window.recRetry=()=>{if(rec&&rec.state==='failed')save(rec);};
+function off(me){clearInterval(me.tick);if(me.stream)me.stream.getTracks().forEach(t=>{t.onended=null;t.stop();});if(me.ctx)me.ctx.close().catch(()=>{});if(me.lock)me.lock.release().catch(()=>{});me.ctx=me.lock=me.an=null;}
+function recDrop(){const me=rec;if(!me)return;if(me.mr&&me.mr.state!=='inactive'){me.mr.onstop=null;me.mr.ondataavailable=null;me.mr.stop();}off(me);me.chunks=[];me.blob=null;
+if(me.path)sbClient.storage.from(BUCKET).remove([me.path]);end();}
+function end(){rec=null;cardBtn();bar();}
+function bar(){let b=document.getElementById('rcBar');if(!rec){if(b)b.remove();return;}
+if(!b){b=document.createElement('div');b.id='rcBar';b.setAttribute('role','region');b.setAttribute('aria-label','Call recording');document.body.appendChild(b);}
+const live=rec.state==='live',head=`<div class="rc-head">${live?'<span class="rc-dot"></span>':''}<span class="rc-name">${esc(rec.name||'This lead')}</span><span class="rc-time" id="rcTime">${clock(rec.secs)}</span></div>`;
+const meter=`<div class="rc-meter" aria-hidden="true"><i id="rcLevel"></i></div><p class="rc-note" id="rcQuiet"${rec.quiet?'':' hidden'}>I cannot hear anything. Turn the phone's speaker up or move it closer.</p>`;
+b.innerHTML=head+(rec.state==='asking'?'<p class="rc-note">Press Allow if the browser asks for the microphone.</p>':
+live&&!rec.yes?`<p class="rc-say">Say: "${LINE}"</p>${meter}<div class="rc-acts"><button class="rc-btn yes" onclick="recYes()">They said yes</button><button class="rc-btn" onclick="recNo()">They said no</button></div>`:
+live?`<p class="rc-note">They said yes. Recording.</p>${meter}<div class="rc-acts"><button class="rc-btn go" onclick="recStop()">Stop and save</button><button class="rc-btn" onclick="recBin()">Throw away</button></div>`:
+rec.state==='saving'?'<p class="rc-note">Saving. Keep this page open.</p>':
+'<p class="rc-say">Not saved yet. Keep this page open and check the internet.</p><div class="rc-acts"><button class="rc-btn go" onclick="recRetry()">Try again</button><button class="rc-btn" onclick="recBin()">Throw away</button></div>');}
+window.addEventListener('beforeunload',e=>{if(rec&&rec.state!=='asking'){e.preventDefault();e.returnValue='';}});
+})();

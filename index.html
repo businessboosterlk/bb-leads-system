@@ -55,7 +55,7 @@ window.__ST_LOG=[];
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://yyviiwnqgphyklcoijyd.supabase.co https://businessbooster.vercel.app; img-src 'self' data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://yyviiwnqgphyklcoijyd.supabase.co https://businessbooster.vercel.app; img-src 'self' data:; media-src blob:;">
 <title>BB Leads System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -2258,7 +2258,7 @@ ${nextUpCard(id,fus)}
 <div class="dp-tab-content">
 <div class="dp-tab-pane${dpTab==='tab-prep'?' active':''}" id="tab-prep">
 ${typeof csEntry==='function'?csEntry(lead):''}
-<div class="call-prep"><h4>${icon('clipboard',14)} Call Preparation</h4>
+${typeof recCard==='function'?recCard(lead):''}<div class="call-prep"><h4>${icon('clipboard',14)} Call Preparation</h4>
 ${lastAct?`<div class="cp-row"><div class="cp-label">Last interaction</div><div class="cp-val">${esc(lastAct.summary)}</div></div>`:''}
 ${lastAct?.next_step?`<div class="cp-row"><div class="cp-label">Next step</div><div class="cp-val">${esc(lastAct.next_step)}</div></div>`:''}
 ${lead.pain_points?`<div class="cp-row"><div class="cp-label">Their pain points</div><div class="cp-val">${esc(lead.pain_points)}</div></div>`:''}
@@ -3535,7 +3535,7 @@ var BBF=(function(){
     the drawer survives anyway. It is listed because the day someone moves the
     overlay up to body level, the drawer would go dead under the thumb with no
     error and nothing to grep for. */
- var KEEP='#sidebar';
+ var KEEP='#sidebar,#rcBar';
  var lockedY=0, locked=false, lastFocus=null, histDepth=0, closing=false;
  /* LEADS F1, 7 Oct 2026: true between adoptEntry() and the sheet it was called for opening; that
     sheet takes the current history entry instead of pushing a second one. */
@@ -4277,5 +4277,6 @@ async function alertsMenuTap(){
 </script>
 <script src="call-screen-data.js"></script>
 <script src="call-screen.js"></script>
+<script src="call-recorder.js"></script>
 </body>
 </html>
