@@ -1910,7 +1910,7 @@ ${closingSoon.length?`<div class="ad-chips">${_closeSorted.slice(0,3).map((l,i)=
 <svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="66" fill="none" stroke="var(--surface-2)" stroke-width="13"/><circle class="ad-ring-prog" cx="80" cy="80" r="66" fill="none" stroke="${tPct>=100?'var(--green)':'var(--accent)'}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*66).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*66).toFixed(1)}" data-ring="${(2*Math.PI*66*(1-tPct/100)).toFixed(1)}" style="transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)"/></svg>
 <div class="mid"><div class="pct" style="color:${tPct>=100?'var(--green)':'var(--text)'}" data-count="${tPct}" data-suffix="%">0%</div><div class="rl">of goal</div></div>
 </div>
-<div class="ad-ring-foot"><b>${fmtValue(wonMonthVal)}</b> won of ${fmtValue(target)}</div>
+<div class="ad-ring-foot">${Number(wonMonthVal)>0?`<b>${fmtValue(wonMonthVal)}</b> won of ${fmtValue(target)}`:`Nothing won yet of ${fmtValue(target)}`}</div>
 </div>
 </div>
 
@@ -3214,7 +3214,6 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
  #page-dashboard .ad-row .btn,#page-dashboard .ad-row button{flex:0 0 auto}
  /* a very long lead name ran to five lines in Up next: two lines, then an ellipsis */
  #page-dashboard .ad-row .ad-rname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
- .ad-focus-none{font-size:20px;color:var(--text-3)}
  /* the alerts pill is for turning alerts on; once they are on it lives in the drawer */
  #bbpush-pill[data-on]{display:none!important}
  body:has(.sidebar.open) #bbpush-pill[data-on]{display:flex!important}
@@ -3224,6 +3223,9 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
  .detail-panel:has(.dp-bar){padding-bottom:0}
  .detail-overlay{padding-top:var(--sat);background:linear-gradient(var(--bg),var(--bg)) top/100% var(--sat) no-repeat,rgba(0,0,0,.5)}
 }
+/* L-LEADS-035: with no deal values the focus card says so in quiet type, not a 44px bare dash.
+   #page-dashboard .ad-focus-money set 44px and outranked the old phone-only rule. */
+#page-dashboard .ad-focus-money.ad-focus-none{font-size:22px;letter-spacing:-0.01em;line-height:1.25;color:var(--text-3)}
 /* L-LEADS-035, All Leads on the phone: the desk table was squeezed in (min-width 600px), so a
    name broke over four or five lines and columns ran off the side, and seven filter boxes filled
    the first screen. On the phone each lead is a card and the filters are one row you swipe.
