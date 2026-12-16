@@ -3212,6 +3212,8 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
  .main{padding-bottom:calc(72px + var(--sab))}
  #page-dashboard .ad-row>*:not(.btn):not(button){min-width:0}
  #page-dashboard .ad-row .btn,#page-dashboard .ad-row button{flex:0 0 auto}
+ /* a very long lead name ran to five lines in Up next: two lines, then an ellipsis */
+ #page-dashboard .ad-row .ad-rname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
  .ad-focus-none{font-size:20px;color:var(--text-3)}
  /* the alerts pill is for turning alerts on; once they are on it lives in the drawer */
  #bbpush-pill[data-on]{display:none!important}
