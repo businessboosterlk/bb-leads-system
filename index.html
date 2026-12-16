@@ -979,6 +979,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 .pk-dash-meta{font-size:12px;color:var(--text-3)}
 @media(max-width:767px){.pk-actions .btn{flex:1 1 100%;justify-content:center}.pk-chips{width:100%}}
 </style>
+<style>/* L-LEADS-035, 16 Dec 2026, Thulaib: on a phone the strip behind the clock and the bar under it are ONE
+   full black. No second shade, no line between them, dark AND light. Covers every bar that can sit under
+   the clock: app header, open menu, lead page header, call screen header. Desk is not touched. */
+@media(max-width:768px){
+ .mobile-header,.sidebar,.dp-header,.cs-head{--surface:#000;--surface-2:#1c1d23;--surface-3:#24252d;--border:rgba(255,255,255,.07);--border-strong:rgba(255,255,255,.13);--text:#f4f5f7;--text-2:#aeb0ba;--text-3:#7c7e8a;--glass:rgba(255,255,255,.03);color:var(--text)}
+ .mobile-header,.dp-header,.cs-head{background:#000 !important;border-bottom:none !important;box-shadow:none !important}
+ .sidebar{background:#000 !important}
+ .light .mobile-header .sb-logo-img,.light .sidebar .sb-logo-img{filter:brightness(0) invert(1) !important}
+ html:not(.light) .login-wrap{background:#000}
+}
+</style>
 </head>
 <body>
 <div class="statusfill" aria-hidden="true"></div>
@@ -3908,6 +3919,21 @@ async function runSelfTest(){
     if(had)root.style.setProperty('--sat',had);else root.style.removeProperty('--sat');
     ok('Shell: the status bar strip is painted solid black, above everything',h===59&&bg==='rgb(0, 0, 0)'&&z>top,
        'height '+h+'px, colour '+bg+', layer '+z+' against the highest other layer '+top);})();
+   /* L-LEADS-035, part two: painting the strip alone left a visible join, because the header under it
+      kept --surface #16171c and a border. So read BOTH painted colours and compare them, in dark and
+      in light. A check that reads only the strip passes while the join still shows. */
+   (function(){const N='Shell: the clock strip and the header under it are one seamless black';
+    if(innerWidth>768){ok(N,true,'desk width '+innerWidth+'px: no phone header here, run at 390 to prove it');return;}
+    const sf=document.querySelector('.statusfill'),hd=document.querySelector('.mobile-header');
+    if(!sf||!hd){ok(N,false,'strip or header missing');return;}
+    const was=root.classList.contains('light'),out=[];let good=true;
+    const tr=hd.style.transition;hd.style.transition='none';
+    [false,true].forEach(L=>{root.classList.toggle('light',L);
+     const a=cs(sf),b=cs(hd),line=parseFloat(b.borderBottomWidth)||0;
+     const okk=a.backgroundColor==='rgb(0, 0, 0)'&&b.backgroundColor===a.backgroundColor&&b.backgroundImage==='none'&&line===0&&b.boxShadow==='none';
+     good=good&&okk;out.push((L?'light':'dark')+': strip '+a.backgroundColor+', header '+b.backgroundColor+', line '+line+'px');});
+    root.classList.toggle('light',was);hd.style.transition=tr;
+    ok(N,good,out.join(' | '));})();
    /* NAMED FOR WHAT IT PROVES, not for what we want to be true. This asserts the
       TAG is present. It cannot assert the URL resolves: the page's own CSP sets
       connect-src to Supabase only, so the harness is not allowed to fetch its
