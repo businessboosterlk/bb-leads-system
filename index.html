@@ -1407,7 +1407,7 @@ async function dbWhy(r){
    app just sat there saying "Failed" as the person retried. Self-heal. */
 function forceRelogin(why){
  try{localStorage.removeItem('bb_leads_user');}catch(e){}
- try{if(sbClient)sbClient.auth.signOut();}catch(e){}
+ try{if(sbClient)sbClient.auth.signOut({scope:'local'});}catch(e){}
  authToken=null;currentUser=null;
  try{
   document.getElementById('app').style.display='none';
@@ -1455,7 +1455,9 @@ async function doLogin(){const loginBtn=document.querySelector('.login-btn');log
 /* sbClient present but sign-in failed → show error, do NOT enter a token-less (dataless) state */
 document.getElementById('loginErr').textContent='Wrong PIN or password';loginBtn.classList.remove('loading');loginBtn.disabled=false;const c=document.querySelector('.login-card');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}return;}
 /* THE BYPASS THAT USED TO SIT HERE. If supabase-js failed to load, this logged anyone with a PIN straight into the app on the strength of the PIN alone. It reached no data, because there is no token and RLS refuses, but being inside a system you cannot authenticate to is not a state worth having, and blocking one script is not hard. No client, no sign-in. */document.getElementById('loginErr').textContent='Cannot reach the sign-in service. Check your connection and reload.';loginBtn.classList.remove('loading');loginBtn.disabled=false;}
-async function signOut(){auditLog('LOGOUT',`${currentUser?.name}`);if(sbClient)await sbClient.auth.signOut().catch(()=>{});authToken=null;localStorage.removeItem('bb_leads_user');currentUser=null;isDemoMode=false;document.getElementById('demoBanner').classList.remove('show');document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';renderWho();document.getElementById('loginPin').value='';document.getElementById('loginPw').value='';document.getElementById('loginPin').focus();}
+/* scope local, 15 Dec 2026 (Command Centre L-CC-054). With no scope supabase-js signs the account out EVERYWHERE: the founders use one account
+   for Leads and the Command Centre, so leaving Leads threw them out of the Command Centre on every device, with nothing said there. */
+async function signOut(){auditLog('LOGOUT',`${currentUser?.name}`);if(sbClient)await sbClient.auth.signOut({scope:'local'}).catch(()=>{});authToken=null;localStorage.removeItem('bb_leads_user');currentUser=null;isDemoMode=false;document.getElementById('demoBanner').classList.remove('show');document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';renderWho();document.getElementById('loginPin').value='';document.getElementById('loginPw').value='';document.getElementById('loginPin').focus();}
 document.getElementById('loginPin').addEventListener('input',function(){if(this.value.length===4)doLogin();});
 document.getElementById('loginPin').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
 
@@ -2935,9 +2937,9 @@ const b=document.getElementById('sbAgentsBadge');if(b){b.textContent=count;b.sty
    refreshes by itself for about 30 days. This constant only decided how
    often to throw away a session that was still perfectly valid. Sign Out
    still ends it immediately. Revoking the account still ends it for good. */
-const SESSION_MAX=30*24*60*60*1000;if(parsed.loginAt&&(Date.now()-parsed.loginAt)>SESSION_MAX){localStorage.removeItem('bb_leads_user');if(sbClient)await sbClient.auth.signOut().catch(()=>{});document.getElementById('loginScreen').style.display='flex';renderWho();return;}if(sbClient&&!parsed.demo){const{data}=await sbClient.auth.getSession();if(data?.session){authToken=data.session.access_token;}else{/* No live session. This used to silently sign back in with the password from source, which is the whole bug. supabase-js persists and auto-refreshes its own session, so if there is none here it has genuinely expired and the right answer is to ask for the password again. */localStorage.removeItem('bb_leads_user');document.getElementById('loginScreen').style.display='flex';renderWho();return;}}
+const SESSION_MAX=30*24*60*60*1000;if(parsed.loginAt&&(Date.now()-parsed.loginAt)>SESSION_MAX){localStorage.removeItem('bb_leads_user');if(sbClient)await sbClient.auth.signOut({scope:'local'}).catch(()=>{});document.getElementById('loginScreen').style.display='flex';renderWho();return;}if(sbClient&&!parsed.demo){const{data}=await sbClient.auth.getSession();if(data?.session){authToken=data.session.access_token;}else{/* No live session. This used to silently sign back in with the password from source, which is the whole bug. supabase-js persists and auto-refreshes its own session, so if there is none here it has genuinely expired and the right answer is to ask for the password again. */localStorage.removeItem('bb_leads_user');document.getElementById('loginScreen').style.display='flex';renderWho();return;}}
 /* HARDEN: a real (non-demo) user must have a valid token, else data is invisible under RLS - force a fresh login instead of showing an empty app */
-if(!parsed.demo&&!authToken){localStorage.removeItem('bb_leads_user');if(sbClient)await sbClient.auth.signOut().catch(()=>{});document.getElementById('loginScreen').style.display='flex';renderWho();return;}
+if(!parsed.demo&&!authToken){localStorage.removeItem('bb_leads_user');if(sbClient)await sbClient.auth.signOut({scope:'local'}).catch(()=>{});document.getElementById('loginScreen').style.display='flex';renderWho();return;}
 currentUser=parsed;if(parsed.demo)isDemoMode=true;showApp();}else{document.getElementById('loginScreen').style.display='flex';renderWho();}})();
 </script>
 
