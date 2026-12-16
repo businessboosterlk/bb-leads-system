@@ -1910,7 +1910,7 @@ pg.innerHTML=`
 </div>
 <div style="display:flex;gap:8px;flex-shrink:0"><button class="btn btn-primary" onclick="openAddLead()">${icon('plus',14)} Add Lead</button><button class="btn btn-secondary" onclick="openCSVImport()">${icon('import',14)} Import</button></div>
 </div>
-${typeof alertsCardHTML==='function'?alertsCardHTML():''}
+<div id="alSlot">${typeof alertsCardHTML==='function'?alertsCardHTML():''}</div>
 
 <div class="ad-hero">
 <div class="ad-card">
@@ -3268,6 +3268,8 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
 .al-card .al-text b{display:block;font-size:14px;color:var(--text);margin-bottom:2px}
 .al-card .al-go{flex:0 0 auto;width:auto;min-height:44px}
 .al-card .al-x{flex:0 0 auto;min-height:44px;padding:0 12px;border:0;background:none;color:var(--text-3);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+/* after the base display:none, or it loses the cascade and neither the card nor the menu row ever shows */
+@media(max-width:768px){.al-card{display:flex}.al-menu:not([hidden]){display:flex}}
 @media(max-width:768px){
  .leads-toolbar{flex-wrap:nowrap;align-items:stretch}
  .leads-toolbar .lt-filters{width:calc(100% + 32px);min-width:0;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -3937,6 +3939,13 @@ async function runSelfTest(){
      good=good&&okk;out.push((L?'light':'dark')+': strip '+a.backgroundColor+', header '+b.backgroundColor+', line '+line+'px');});
     root.classList.toggle('light',was);hd.style.transition=tr;
     ok(N,good,out.join(' | '));})();
+   /* L-LEADS-035, part three: the card and the menu row were in the page and painted display:none,
+      because their phone rule sat ABOVE their base rule. Read what is painted. */
+   (function(){const N='Shell: the alerts card and menu row are visible on a phone';
+    if(innerWidth>768){ok(N,true,'desk width '+innerWidth+'px: the desk keeps the push box');return;}
+    const c=document.createElement('div');c.className='al-card';const m=document.createElement('div');m.className='sb-link al-menu';
+    document.body.appendChild(c);document.body.appendChild(m);const a=cs(c).display,b=cs(m).display;c.remove();m.remove();
+    ok(N,a==='flex'&&b==='flex','card '+a+', menu row '+b);})();
    /* NAMED FOR WHAT IT PROVES, not for what we want to be true. This asserts the
       TAG is present. It cannot assert the URL resolves: the page's own CSP sets
       connect-src to Supabase only, so the harness is not allowed to fetch its
@@ -4256,6 +4265,7 @@ function alertsCardHTML(){
 function alertsRefresh(){
  var c=document.getElementById('alCard'),h=alertsCardHTML();
  if(c&&!h)c.remove(); else if(c&&h&&c.getAttribute('data-k')!==alertsKey())c.outerHTML=h;
+ else if(!c&&h){var sl=document.getElementById('alSlot');if(sl)sl.innerHTML=h;} /* the dashboard can draw before BBPUSH exists, so fill the slot late */
  var m=document.getElementById('alMenu'),mt=document.getElementById('alMenuText');if(!m||!mt)return;
  var st=alertsState(); m.hidden=(st==='none');
  var t=st==='on'?'Phone alerts on · tap to test':st==='install'?'Phone alerts: open from Home Screen':st==='pending'?'Phone alerts: turning on':'Phone alerts off · tap to turn on';
