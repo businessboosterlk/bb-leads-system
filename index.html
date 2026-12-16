@@ -2116,10 +2116,10 @@ const pg=document.getElementById('page-leads');
 pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="page-label">CRM</div><h1>${isMaster()?'All Leads':'My Leads'} <span style="color:var(--text-3);font-weight:500;font-size:16px">${visibleLeads().length}</span></h1></div><div style="display:flex;gap:8px"><button class="btn btn-secondary export-btn" onclick="exportLeadsCSV()">${icon('download',14)} Export</button><button class="btn btn-secondary" onclick="openCSVImport()">${icon('import',14)} Import</button><button class="btn btn-primary" onclick="openAddLead()">+ Add Lead</button></div></div>
 <div class="lv-bar"></div>
 <div class="leads-toolbar"><div class="search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Business name or number" id="leadSearch" oninput="filterLeadsTable()"><button type="button" class="search-clear" onclick="searchClear(this)" aria-label="Clear search" title="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-<select id="filterTemp" onchange="filterLeadsTable()" aria-label="Colour"><option value="">All colours</option><option value="hot">Green</option><option value="warm">Orange</option><option value="cold">Red</option></select><select id="filterStage" onchange="filterLeadsTable()"><option value="">All Stages</option>${ALL_STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('')}</select>
+<div class="lt-filters"><select id="filterTemp" onchange="filterLeadsTable()" aria-label="Colour"><option value="">All colours</option><option value="hot">Green</option><option value="warm">Orange</option><option value="cold">Red</option></select><select id="filterStage" onchange="filterLeadsTable()"><option value="">All Stages</option>${ALL_STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('')}</select>
 <select id="filterSource" onchange="filterLeadsTable()"><option value="">All Sources</option>${Object.entries(SOURCES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
 ${isMaster()?`<select id="filterOwner" onchange="filterLeadsTable()"><option value="">All Owners</option><option value="th">Thulaib</option><option value="sh">Shiara</option><option value="pv">Pavith</option><option value="nv">Nirvana</option></select>`:''}
-<button id="archToggle" class="btn btn-sm btn-secondary" onclick="leadsShowArchived=!leadsShowArchived;document.getElementById('archToggle').classList.toggle('btn-primary',leadsShowArchived);document.getElementById('archToggle').classList.toggle('btn-secondary',!leadsShowArchived);filterLeadsTable();">${icon('clipboard',13)} Archived${archivedLeads().length?` (${archivedLeads().length})`:''}</button></div>
+<button id="archToggle" class="btn btn-sm btn-secondary" onclick="leadsShowArchived=!leadsShowArchived;document.getElementById('archToggle').classList.toggle('btn-primary',leadsShowArchived);document.getElementById('archToggle').classList.toggle('btn-secondary',!leadsShowArchived);filterLeadsTable();">${icon('clipboard',13)} Archived${archivedLeads().length?` (${archivedLeads().length})`:''}</button></div></div>
 <div class="section"><div class="section-body" style="overflow-x:auto"><table class="leads-table"><thead><tr><th data-sort="name" onclick="sortLeadsTable('name')" style="cursor:pointer">Lead <span class="sort-arrow"></span></th><th data-sort="stage" onclick="sortLeadsTable('stage')" style="cursor:pointer">Stage <span class="sort-arrow"></span></th><th data-sort="source" onclick="sortLeadsTable('source')" style="cursor:pointer">Source <span class="sort-arrow"></span></th><th data-sort="camp" onclick="sortLeadsTable('camp')" style="cursor:pointer">Campaign <span class="sort-arrow"></span></th><th data-sort="value" onclick="sortLeadsTable('value')" style="cursor:pointer">Value <span class="sort-arrow"></span></th><th data-sort="score" onclick="sortLeadsTable('score')" style="cursor:pointer">Score <span class="sort-arrow"></span></th><th data-sort="owner" onclick="sortLeadsTable('owner')" style="cursor:pointer">Owner <span class="sort-arrow"></span></th><th data-sort="last" onclick="sortLeadsTable('last')" style="cursor:pointer">Last <span class="sort-arrow"></span></th><th data-sort="days" onclick="sortLeadsTable('days')" style="cursor:pointer">Days <span class="sort-arrow"></span></th></tr></thead><tbody id="leadsBody"></tbody></table></div></div>`;
 filterLeadsTable();
 }
@@ -2265,7 +2265,7 @@ ${fus.length?fus.map(f=>`<div class="fu-row"><div class="fu-dot" style="backgrou
 <div class="dp-sub">Activity</div>
 ${acts.length?`<div class="timeline">${acts.map(a=>`<div class="tl-item"><div class="tl-dot ${a.type}"></div><div class="tl-card"><div class="tl-head"><div class="tl-type">${ACT_ICONS[a.type]||icon('note',15)} ${a.type}</div><div class="tl-time">${fmtDateTime(a.created_at)} · ${ownerLabel(a.logged_by)}</div></div><div class="tl-sum">${esc(a.summary)}</div>${a.outcome?`<span class="badge badge-${a.outcome==='positive'?'green':a.outcome==='negative'?'red':'amber'}" style="margin-top:6px">${a.outcome}</span>`:''} ${a.talking_points?`<div style="font-size:11px;color:var(--text-3);margin-top:6px"><strong>Talking:</strong> ${esc(a.talking_points)}</div>`:''} ${a.pain_points_discovered?`<div style="font-size:11px;color:var(--text-3);margin-top:4px"><strong>Pain:</strong> ${esc(a.pain_points_discovered)}</div>`:''} ${a.objections_raised?`<div style="font-size:11px;color:var(--text-3);margin-top:4px"><strong>Objections:</strong> ${esc(a.objections_raised)}</div>`:''} ${a.next_step?`<div class="tl-next">→ ${esc(a.next_step)}</div>`:''}</div></div>`).join('')}</div>`:'<div class="section-empty">No activity yet</div>'}
 </div>
-${hasPhone?`<div class="dp-tab-pane${dpTab==='tab-msg'?' active':''}" id="tab-msg"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Quick Message Templates</div><div class="wa-templates">${getWATemplates(lead).map(t=>`<a class="wa-tpl" href="${waLink(lead.contact_phone)}?text=${encodeURIComponent(t.msg)}" target="_blank" rel="noopener"><span class="tpl-icon">${t.icon}</span><div><div style="font-weight:600;font-size:12px;color:var(--text);margin-bottom:2px">${t.label}</div><div style="font-size:11px;opacity:.7">${esc(t.msg.substring(0,80))}...</div></div></a>`).join('')}</div></div>`:''}
+${hasPhone?`<div class="dp-tab-pane${dpTab==='tab-msg'?' active':''}" id="tab-msg"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Quick Message Templates</div><div class="wa-templates">${getWATemplates(lead).map(t=>`<a class="wa-tpl" href="${waLink(lead.contact_phone)}?text=${encodeURIComponent(t.msg)}" target="_blank" rel="noopener"><span class="tpl-icon">${icon(t.icon,16)}</span><div><div style="font-weight:600;font-size:12px;color:var(--text);margin-bottom:2px">${t.label}</div><div style="font-size:11px;opacity:.7">${esc(t.msg.substring(0,80))}...</div></div></a>`).join('')}</div></div>`:''}
 <div class="dp-tab-pane${dpTab==='tab-intel'?' active':''}" id="tab-intel"><div class="intel-grid"><div class="intel-card"><div class="ic-label">Pain Points</div><div class="ic-val ${lead.pain_points?'':'empty'}" contenteditable="true" onblur="saveIntel(${id},'pain_points',this.textContent)">${esc(lead.pain_points||'Click to add...')}</div></div><div class="intel-card"><div class="ic-label">Objections</div><div class="ic-val ${lead.objections?'':'empty'}" contenteditable="true" onblur="saveIntel(${id},'objections',this.textContent)">${esc(lead.objections||'Click to add...')}</div></div><div class="intel-card"><div class="ic-label">Decision Maker</div><div class="ic-val ${lead.decision_maker?'':'empty'}" contenteditable="true" onblur="saveIntel(${id},'decision_maker',this.textContent)">${esc(lead.decision_maker||'Click to add...')}</div></div><div class="intel-card"><div class="ic-label">Notes</div><div class="ic-val ${lead.notes?'':'empty'}" contenteditable="true" onblur="saveIntel(${id},'notes',this.textContent)">${esc(lead.notes||'Click to add...')}</div></div></div>
 <div class="dp-sub">About this lead</div>
 <div class="dp-facts"><div><span>Source</span>${sourceBadge(lead.source)}</div><div><span>Score</span><span class="badge ${scoreClass(sc)}">${sc}pts</span></div><div><span>Win chance</span>${WIN_PROB[lead.stage]||0}%</div>${lead.stage_changed_at?`<div><span>In this stage</span>${daysSince(lead.stage_changed_at)} days</div>`:''}<div><span>Owner</span>${ownerLabel(lead.owner)}</div><div><span>Added</span>${fmtDate(lead.created_at)}</div>${lead.package_interest?`<div><span>Package</span><span class="badge badge-accent">${esc(lead.package_interest)}</span></div>`:''}${lead.contact_email?`<div><span>Email</span>${esc(lead.contact_email)}</div>`:''}</div>
@@ -3221,6 +3221,46 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
     Safari stick the bar 34pt up and scroll the call chips through the strip below it */
  .detail-panel:has(.dp-bar){padding-bottom:0}
  .detail-overlay{padding-top:var(--sat);background:linear-gradient(var(--bg),var(--bg)) top/100% var(--sat) no-repeat,rgba(0,0,0,.5)}
+}
+/* L-LEADS-035, All Leads on the phone: the desk table was squeezed in (min-width 600px), so a
+   name broke over four or five lines and columns ran off the side, and seven filter boxes filled
+   the first screen. On the phone each lead is a card and the filters are one row you swipe.
+   .lt-filters is display:contents on the desk, so the desk toolbar is unchanged. */
+.lt-filters{display:contents}
+@media(max-width:768px){
+ .leads-toolbar{flex-wrap:nowrap;align-items:stretch}
+ .leads-toolbar .lt-filters{width:calc(100% + 32px);min-width:0;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+ .leads-toolbar .lt-filters::-webkit-scrollbar{display:none}
+ .leads-toolbar .lt-filters select{width:auto;flex:0 0 auto;max-width:62vw;padding-top:9px;padding-bottom:9px}
+ .leads-toolbar .lt-filters .btn{flex:0 0 auto;width:auto;min-height:40px}
+ .leads-table{min-width:0!important}
+ .leads-table thead{display:none}
+ .leads-table,.leads-table tbody{display:block;width:100%}
+ .leads-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+ .leads-table td{display:block;padding:0;border:0;font-size:12px;min-width:0}
+ .leads-table td:has(.pc-check){order:-2;flex:0 0 auto}
+ .leads-table td:has(.td-name){order:-1;flex:1 1 calc(100% - 50px)}
+ .leads-table tr:not(:has(.pc-check)) td:has(.td-name){flex-basis:100%}
+ .leads-table .td-name{font-size:15px;line-height:1.3}
+ .leads-table .td-phone{margin-top:2px}
+ .leads-table td[colspan]{flex:1 1 100%}
+ #page-leads .leads-table td:nth-child(8){display:none}
+ #page-leads .leads-table td:nth-child(4){order:5;flex:1 1 100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-3);font-size:11px}
+}
+/* L-LEADS-035, Revenue Pipeline on the phone: a six column sheet in a box with its own scroll,
+   so names broke over three lines and the value columns sat off the right edge. On the phone each
+   deal is a card: name on top, then owner, win chance, value, weighted value and age, labelled. */
+@media(max-width:768px){
+ #page-revenue .rev-wrap{max-height:none;overflow:visible}
+ #page-revenue .rev-sheet thead{display:none}
+ #page-revenue .rev-sheet,#page-revenue .rev-sheet tbody{display:block;width:100%}
+ #page-revenue .rev-sheet tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 16px;border-bottom:1px solid var(--border)}
+ #page-revenue .rev-sheet td{display:block;padding:0!important;border:0!important;text-align:left;background:none!important}
+ #page-revenue .rev-sheet td:empty{display:none}
+ #page-revenue .rev-sheet td:first-child{flex:1 1 100%}
+ #page-revenue .rev-sheet td:nth-child(4)::before{content:'Value ';color:var(--text-3);font-size:11px;font-weight:500}
+ #page-revenue .rev-sheet td:nth-child(5)::before{content:'Weighted ';color:var(--text-3);font-size:11px;font-weight:500}
+ #page-revenue .rev-sheet tr.rev-grp,#page-revenue .rev-sheet tr.rev-sub,#page-revenue .rev-sheet tr.rev-total{background:var(--surface-2)}
 }
 /* L-LEADS-035, the dead band: an iOS 26 Home Screen app reports its viewport one status bar
    SHORT (measured on iPhone 17 Pro, iOS 26.5: innerHeight 812, 100dvh 812, 100lvh 874 = the
