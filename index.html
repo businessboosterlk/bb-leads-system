@@ -940,6 +940,35 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 .pf-make select{width:100%;font-size:16px}
 .pf-next{font-size:13px;font-weight:600;color:var(--accent);margin:2px 0 8px}
 .pf-older{font-size:12px;color:var(--text-3);margin-top:8px}
+.pf-older>summary,.pf-all>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2)}
+.pf-older-in{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.pf-ans{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px}
+.pf-ans b{display:block;font-size:19px;line-height:1.25;color:var(--text);letter-spacing:-.01em}
+.pf-ans div>span{display:block;font-size:13px;line-height:1.45;color:var(--text-2);margin-top:3px}
+.pf-ans-i{flex:none;display:flex;margin-top:1px}
+.pf-ans.pf-yes{background:var(--green-soft);border-color:rgba(34,197,94,.35)}.pf-ans.pf-yes .pf-ans-i{color:var(--green)}
+.pf-ans.pf-wait{background:var(--amber-soft);border-color:rgba(245,158,11,.38)}.pf-ans.pf-wait .pf-ans-i{color:var(--amber)}
+.pf-ans.pf-shut{background:var(--red-soft);border-color:rgba(239,68,68,.35)}.pf-ans.pf-shut .pf-ans-i{color:var(--red)}
+.pf-proof{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0 2px 12px;font-size:13px;line-height:1.4}
+.pf-proof dt{color:var(--text-3)}
+.pf-proof dd{margin:0;color:var(--text);font-weight:500;white-space:pre-line;overflow-wrap:anywhere}
+.pf-give{min-height:44px;gap:8px}
+.pf-give-in{margin-top:10px}
+.pf-done{border:1px solid rgba(34,197,94,.35);background:var(--green-soft);border-radius:12px;padding:12px 14px}
+.pf-done>b{display:block;font-size:14px;color:var(--text);margin-bottom:8px}
+.pf-msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.pf-done .pk-actions .btn{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center}
+.pf-small{font-size:12px;color:var(--text-3);margin-top:8px}
+.pf-all{margin-top:6px}
+.pf-grp{margin:6px 0 14px}
+.pf-h{font-size:12px;color:var(--text-3);font-weight:600;margin-bottom:6px}
+.pf-bar{margin-bottom:9px}
+.pf-bar-t,.pf-visit{display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:1.35;color:var(--text-2)}
+.pf-bar-t span{min-width:0;overflow-wrap:anywhere}
+.pf-bar-t b,.pf-visit b{flex:none;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.pf-bar i{display:block;height:4px;border-radius:999px;background:var(--accent);opacity:.75;margin-top:4px}
+.pf-visit{padding:7px 0;border-top:1px solid var(--border)}
+.pf-visit.shut b{color:var(--red)}
 @media (pointer:coarse){.t-pick button,.pf-seg button{min-height:44px}}
 /* Package Links, 6 Oct 2026 */
 .ws-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px}.ws-row div{display:flex;flex-direction:column;gap:2px}.ws-row b{font-size:26px;font-family:Poppins,sans-serif;line-height:1}.ws-row span{font-size:12px;color:var(--text-3)}
@@ -1641,17 +1670,36 @@ function pfLoved(r){return [...new Set([].concat(...(r.visits||[]).map(v=>v.love
 function pfRating(r){const v=(r.visits||[]).find(v=>v.rating);return v?{n:v.rating,note:v.feedback||''}:null;}
 function pfFor(lead){return pfLinks.filter(r=>r.lead===lead.id);}
 function pfFresh(r){const v=(r.visits||[])[0];return !!(v&&Date.now()-new Date(v.at).getTime()<864e5);}
-function pfStatus(r){const n=+r.opens||0;if(n)return `<span class="badge badge-green">Opened ${n===1?'once':n+' times'}</span>`;return pfLive(r)?'<span class="badge badge-amber">Not opened yet</span>':'<span class="badge badge-red">Expired, never opened</span>';}
-function pfNext(r){const n=+r.opens||0,lv=pfLoved(r),rt=pfRating(r);
+/* WHAT THE PROSPECT DID, 16 Dec 2026. Thulaib: "if I open a client ... it shows me, okay, this bugger has watched this ...
+   I'm on call to check if he has looked at it or not". A visit after the link expired shows them a shut door, not the work,
+   so it never counts as looking: it is "they tried". */
+function pfAll(rows,shut){return [].concat(...rows.map(r=>(r.visits||[]).filter(v=>!!v.expired===shut))).sort((a,b)=>new Date(b.at)-new Date(a.at));}
+function pfSeen(rows){return pfAll(rows,false);}
+function pfTried(rows){return pfAll(rows,true);}
+function pfT(s){s=Math.round(+s||0);if(s<60)return s+' sec';const m=Math.floor(s/60),x=s%60;return m+' min'+(x?' '+x+' sec':'');}
+function pfAgo(d){const a=timeAgo(d);if(a==='now')return 'just now';const n=parseInt(a,10),w={m:'minute',h:'hour',d:'day'}[a.slice(-1)];return n+' '+w+(n===1?'':'s')+' ago';}
+function pfWhen(d){const t=new Date(d);return t.toLocaleDateString('en-GB',{weekday:'short'})+' '+t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' at '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+function pfDev(d){return d==='phone'?'phone':d==='desk'?'computer':'';}
+function pfTaps(rows){return [...new Set([].concat(...pfSeen(rows).map(v=>v.tapped||[])))];}
+function pfAnswer(rows){const seen=pfSeen(rows),tried=pfTried(rows),n=seen.length,r=rows[0],live=rows.filter(pfLive);
+ if(n){const v=seen[0],s=seen.reduce((a,x)=>a+(+x.seconds||0),0),d=pfDev(v.device);
+  return {k:'yes',sub:'Looked',t:'Yes, they looked',d:[n===1?'Opened once':'Opened '+n+' times',(n===1?'':'last ')+pfAgo(v.at)+(d?' on a '+d:''),s?pfT(s)+(n>1?' in total':' on it'):''].filter(Boolean).join(' · ')};}
+ if(live.length){const u='Their link works until '+pfWhen(live[0].expires_at);
+  return tried.length?{k:'wait',sub:'Not yet',t:'Not yet',d:'They tried '+pfAgo(tried[0].at)+', when the link was shut. It is open again. '+u}:{k:'wait',sub:'Not yet',t:'No, not yet',d:'Link made '+pfAgo(r.created_at)+'. '+u};}
+ if(tried.length)return {k:'shut',sub:'Tried, expired',t:'No. They tried, but it had expired',d:'They tapped the link '+pfAgo(tried[0].at)+' and could not get in.'};
+ return {k:'shut',sub:'Expired',t:'No, and the link has expired',d:'Never opened. It stopped working '+pfWhen(r.expires_at)};}
+function pfStatus(r){const n=pfSeen([r]).length;if(n)return `<span class="badge badge-green">Opened ${n===1?'once':n+' times'}</span>`;if(pfLive(r))return '<span class="badge badge-amber">Not opened yet</span>';return `<span class="badge badge-red">${pfTried([r]).length?'Tried after it expired':'Expired, never opened'}</span>`;}
+function pfNext(rows){if(!Array.isArray(rows))rows=[rows];const r=rows[0],n=pfSeen(rows).length,lv=[...new Set([].concat(...rows.map(pfLoved)))],rt=rows.map(pfRating).find(Boolean);
+ if(pfTaps(rows).length)return 'They tapped to talk to you. Call them now.';
  if(rt&&rt.n<=3)return 'They rated it '+rt.n+' of 5. Call them today.';
  if(lv.length)return 'They loved '+(lv.length===1?lv[0]:lv.length+' pieces')+'. Open the call with it.';
  if(n>=2)return 'Opened more than once. Call now, while it is warm.';
  if(n===1)return pfFresh(r)?'Opened in the last day. Call while it is fresh.':'Opened once. Call to talk it through.';
- if(!pfLive(r))return 'Never opened. Call them, or make a fresh link.';
- return Date.now()-new Date(r.created_at).getTime()>864e5?'Not opened in a day. Chase on WhatsApp or call.':'Not opened yet. Give it a few hours.';}
-function pfFacts(r){const f=[];const v=(r.visits||[])[0];
- if(v)f.push(`<li><b>Last opened ${timeAgo(v.at)==='now'?'just now':timeAgo(v.at)+' ago'}</b>${v.device?' on '+esc(v.device):''}</li>`);
- const s=pfSecs(r);if(s)f.push(`<li>${pkgDur(s)} looking at the work</li>`);
+ if(!rows.some(pfLive))return pfTried(rows).length?'They want to see it. Give them 2 more days.':'Give them 2 more days, or make a fresh link.';
+ return Date.now()-new Date(r.created_at).getTime()>864e5?'Not opened in a day. Ask them on the call to open it.':'Not opened yet. Give it a few hours.';}
+function pfFacts(r){const f=[];const v=pfSeen([r])[0];
+ if(v)f.push(`<li><b>Last opened ${pfAgo(v.at)}</b>${pfDev(v.device)?' on a '+pfDev(v.device):''}</li>`);
+ const s=pfSecs(r);if(s)f.push(`<li>${pfT(s)} looking at the work</li>`);
  const lv=pfLoved(r);if(lv.length)f.push(`<li>Loved: ${esc(lv.join(', '))}</li>`);
  const rt=pfRating(r);if(rt)f.push(`<li>Rated it ${rt.n} of 5${rt.note?': "'+esc(rt.note)+'"':''}</li>`);
  f.push(`<li>${r.industry?'Opens on '+esc(r.industry.toLowerCase())+' · ':''}${pfLive(r)?'works until ':'expired '}${fmtDateTime(r.expires_at)}${r.made_by?' · made by '+esc(ownerLabel(r.made_by)):''}</li>`);
@@ -1659,11 +1707,26 @@ function pfFacts(r){const f=[];const v=(r.visits||[])[0];
 function pfMsg(r){const h=new Date().getHours();const hi=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(r.name?' '+r.name:'');
  return `${hi}, it was nice talking to you.\n\nHere is some of our recent work:\n${pfUrl(r.code)}\n\nThe link works for ${pfDays(+r.hours||48)}. Have a look and let me know what you think. We'll give you a follow-up call in the next 2 to 3 days.`;}
 function pfWa(r){const ph=String(r.phone||'').replace(/\D/g,'');return `https://wa.me/${ph}?text=${encodeURIComponent(pfMsg(r))}`;}
-function pfCard(r,withLead){const l=r.lead?allLeads.find(x=>x.id===r.lead):null;
+function pfCard(r,withLead){const l=r.lead?allLeads.find(x=>x.id===r.lead):null;const give=r._in?'':pfGive(r,l);
  return `<div class="pf-card"><div class="pk-head"><div class="pk-who">${l?tempDot(l):''}${esc(r.for)}${r.name?' <span class="pk-muted" style="margin:0;font-weight:400">'+esc(r.name)+'</span>':''}</div>${pfStatus(r)}</div>
 ${pfFacts(r)}<div class="pf-next">${esc(pfNext(r))}</div>
 <div class="pk-linkrow"><span class="pk-url">${esc(pfUrl(r.code))}</span></div>
-<div class="pk-actions" style="margin-top:10px"><button class="btn btn-secondary" data-link="${esc(pfUrl(r.code))}" onclick="pkgCopy(this.dataset.link,this)">Copy link</button>${r.phone?`<a class="btn btn-primary" href="${esc(pfWa(r))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:`<button class="btn btn-secondary" data-t="${esc(pfMsg(r))}" onclick="pkgCopy(this.dataset.t,this)">Copy the message</button>`}${withLead?pfLeadCtl(r,l):''}</div></div>`;}
+<div class="pk-actions" style="margin-top:10px"><button class="btn btn-secondary" data-link="${esc(pfUrl(r.code))}" onclick="pkgCopy(this.dataset.link,this)">Copy link</button>${r.phone?`<a class="btn btn-primary" href="${esc(pfWa(r))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:`<button class="btn btn-secondary" data-t="${esc(pfMsg(r))}" onclick="pkgCopy(this.dataset.t,this)">Copy the message</button>`}${withLead?pfLeadCtl(r,l):''}</div>${give?`<div class="pf-give-in">${give}</div>`:''}</div>`;}
+/* Give 2 more days: same link, open for 48 hours from the press, never shorter than it already was. Then a message he sends himself. */
+let pfExt='';
+function pfExtMsg(r,l){const h=new Date().getHours();const nm=r.name||(l&&l.contact_name)||'';
+ return `${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}${nm?' '+nm:''}, I have opened our work up for you for 2 more days:\n${pfUrl(r.code)}\n\nIt works until ${pfWhen(r.expires_at)}. Have a look when you get a minute and let me know what you think.`;}
+function pfPhone(r,l){let d=String(r.phone||(l&&l.contact_phone)||'').replace(/\D/g,'');if(d.length===10&&d[0]==='0')d='94'+d.slice(1);return d.length>=9?d:'';}
+function pfGive(r,l){if(r.lead==null&&!isMaster())return '';
+ if(pfExt===r.code){const m=pfExtMsg(r,l),ph=pfPhone(r,l);
+  return `<div class="pf-done"><b>Done. Their link works until ${esc(pfWhen(r.expires_at))}.</b><div class="pf-msg">${esc(m)}</div><div class="pk-actions">${ph?`<a class="btn btn-primary" href="${esc('https://wa.me/'+ph+'?text='+encodeURIComponent(m))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}<button type="button" class="btn btn-secondary" data-t="${esc(m)}" onclick="pkgCopy(this.dataset.t,this)">Copy the message</button></div><div class="pf-small">Nothing goes to them until you press send in WhatsApp.</div></div>`;}
+ if(new Date(r.expires_at).getTime()-Date.now()>47*36e5)return '';
+ return `<div class="pk-actions"><button type="button" class="btn ${pfSeen([r]).length?'btn-secondary':'btn-primary'} pf-give" data-code="${esc(r.code)}" onclick="pfExtend(this)">${icon('clock',16)} Give 2 more days</button></div>`;}
+async function pfExtend(btn){const code=btn.dataset.code,r=pfLinks.find(x=>x.code===code);if(!r)return;const was=btn.innerHTML;btn.disabled=true;btn.textContent='Giving them 2 more days';
+ try{const res=isDemoMode?{expires_at:new Date(Date.now()+48*36e5).toISOString(),hours:48}:await pfRpc('leads_portfolio_link_extend',{p_code:code});
+  if(!res||!res.expires_at)throw new Error('nothing was saved');
+  r.expires_at=res.expires_at;r.hours=res.hours;pfExt=code;toast(isDemoMode?'2 more days. Demo, nothing saved':'They have 2 more days');if(!isDemoMode)auditLog&&auditLog('PORTFOLIO_EXTEND',`lead ${r.lead}`);pfRepaint();}
+ catch(e){toast(/not your lead/i.test(e.message)?'This lead belongs to someone else':e.status===404?'This button is not switched on yet':'Could not give them more time: '+e.message,'error');btn.disabled=false;btn.innerHTML=was;}}
 function pfLeadCtl(r,l){if(l)return `<button class="btn btn-secondary" onclick="openDetail(${l.id})">Open the lead</button>`;if(!isMaster())return '';
  const opts=allLeads.filter(x=>!x.archived_at).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  return `<div class="pk-match"><label class="pk-label" for="pft-${esc(r.code)}">Tie to a lead</label><div class="pk-select"><select id="pft-${esc(r.code)}" data-code="${esc(r.code)}" onchange="if(this.value)pfAttach(this.dataset.code,+this.value)"><option value="">Choose a lead</option>${opts.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>${icon('chevron',14)}</div></div>`;}
@@ -1671,17 +1734,41 @@ function pfMaker(lead,idp){const h=pfHours[idp]||48;const g=pfGuess(lead);
  return `<div class="pf-make"><label class="pk-label" for="pfAt-${idp}">Open the portfolio on</label><div class="pk-select"><select id="pfAt-${idp}"><option value="">Start at the top</option>${PF_INDUSTRIES.map(([k,v])=>`<option value="${k}"${k===g?' selected':''}>${v}</option>`).join('')}</select>${icon('chevron',14)}</div>
 <div class="pk-label">How long it works</div><div class="pf-seg" role="group" aria-label="How long it works">${[[48,'2 days'],[168,'7 days'],[336,'14 days']].map(([v,t])=>`<button type="button" aria-pressed="${h===v}" onclick="pfHours['${idp}']=${v};this.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===this)))">${t}</button>`).join('')}</div>
 <div class="pk-actions"><button class="btn btn-primary" id="pfGo-${idp}" onclick="pfMake(${lead.id},'${idp}')">Make portfolio link</button></div></div>`;}
-function pfBlock(lead){let body;
- if(pfState==='off')body='<div class="pk-muted">Portfolio links are not switched on yet.</div>';
- else if(pfState==='error')body=`<div class="pk-muted">Could not read the portfolio links. <button class="pk-textbtn" onclick="loadPfLinks()">Try again</button></div>`;
- else if(pfState!=='ok')body='<div class="pk-muted">Reading the portfolio links</div>';
- else{const rows=pfFor(lead);body=rows.length?pfCard(rows[0],false)+`<details class="pf-older"${''}><summary>Make a fresh link${rows.length>1?' · '+(rows.length-1)+' earlier link'+(rows.length>2?'s':''):''}</summary><div style="margin-top:10px">${pfMaker(lead,'d'+lead.id)}${rows.slice(1).map(r=>`<div style="margin-top:12px">${pfCard(r,false)}</div>`).join('')}</div></details>`:pfMaker(lead,'d'+lead.id);}
- return `<div id="pfBlock">${body}</div>`;}
-function pfSub(lead){const r=pfFor(lead)[0];if(!r)return 'Not sent yet';return +r.opens?'<span class="badge badge-green">Opened</span>':(pfLive(r)?'Sent, not opened':'Expired');}
-function pfOpen(lead){const r=pfFor(lead)[0];return !!(r&&pfFresh(r)&&!['closed_won','closed_lost'].includes(lead.stage));}
+function pfTimes(rows,key){const o={};pfSeen(rows).forEach(v=>{Object.entries((v.dwell&&v.dwell[key])||{}).forEach(([k,s])=>{if(typeof s==='number'&&s>0)o[k]=(o[k]||0)+s;});(v[key==='p'?'pieces':'sections']||[]).forEach(k=>{if(!(k in o))o[k]=0;});});
+ return Object.entries(o).sort((a,b)=>b[1]-a[1]);}
+function pfBars(title,list){if(!list.length)return '';const top=list[0][1]||1;
+ return `<div class="pf-grp"><div class="pf-h">${title}</div>${list.map(([k,s])=>`<div class="pf-bar"><div class="pf-bar-t"><span>${esc(k)}</span><b>${s?pfT(s):'Opened'}</b></div><i style="width:${s?Math.max(4,Math.round(s*100/top)):0}%"></i></div>`).join('')}</div>`;}
+function pfProof(rows){const out=[];
+ const tp=pfTaps(rows);if(tp.length)out.push(['Tapped',tp.map(t=>t==='whatsapp'?'Message us on WhatsApp':'Email us').join(' and ')]);
+ const lv=[...new Set([].concat(...rows.map(pfLoved)))];if(lv.length)out.push(['Loved',lv.join('\n')]);
+ const rt=rows.map(pfRating).find(Boolean);if(rt)out.push(['Rated',rt.n+' of 5'+(rt.note?'\n"'+rt.note+'"':'')]);
+ const p=pfTimes(rows,'p');if(p.length&&p[0][1])out.push(['Looked longest at',p[0][0]+', '+pfT(p[0][1])]);
+ return out.length?`<dl class="pf-proof">${out.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:'';}
+function pfEvery(rows){const seen=pfSeen(rows),vs=seen.concat(pfTried(rows)).sort((a,b)=>new Date(b.at)-new Date(a.at));if(!vs.length)return '';
+ return `<details class="pf-all" data-k="all"><summary>${seen.length?'Everything they looked at':'When they tried'}</summary>${pfBars('Posts and reels',pfTimes(rows,'p'))}${pfBars('Parts of the page',pfTimes(rows,'s'))}
+<div class="pf-grp"><div class="pf-h">Each time</div>${vs.map(v=>`<div class="pf-visit${v.expired?' shut':''}"><span>${esc(pfWhen(v.at))}${pfDev(v.device)?' · '+pfDev(v.device):''}</span><b>${v.expired?'Link had expired':(+v.seconds?pfT(v.seconds):'A few seconds')}</b></div>`).join('')}</div></details>`;}
+function pfBody(lead){
+ if(pfState==='off')return '<div class="pk-muted">Portfolio links are not switched on yet.</div>';
+ if(pfState==='error')return `<div class="pk-muted">Could not read the portfolio links. <button class="pk-textbtn" onclick="loadPfLinks()">Try again</button></div>`;
+ if(pfState!=='ok')return '<div class="pk-muted">Reading the portfolio links</div>';
+ const rows=pfFor(lead);if(!rows.length)return pfMaker(lead,'d'+lead.id);
+ const a=pfAnswer(rows),r=rows.find(x=>x.code===pfExt)||rows.find(pfLive)||rows[0];
+ return `<div class="pf-ans pf-${a.k}" role="status"><span class="pf-ans-i" aria-hidden="true">${icon(a.k==='yes'?'check':a.k==='wait'?'clock':'xcircle',22)}</span><div><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div></div>
+${pfProof(rows)}<div class="pf-next">${esc(pfNext(rows))}</div>${pfGive(r,lead)}${pfEvery(rows)}
+<details class="pf-older" data-k="link"><summary>The link itself, or make a fresh one</summary><div class="pf-older-in">${rows.map(x=>pfCard({...x,_in:1},false)).join('')}${pfMaker(lead,'d'+lead.id)}</div></details>`;}
+function pfBlock(lead){return `<div id="pfBlock">${pfBody(lead)}</div>`;}
+function pfSub(lead){const rows=pfFor(lead);let t='';if(rows.length){const a=pfAnswer(rows);t=`<span class="badge badge-${a.k==='yes'?'green':a.k==='wait'?'amber':'red'}">${a.sub}</span>`;}else if(pfState==='ok')t='Not sent yet';return `<span id="pfSubBox">${t}</span>`;}
+function pfOpen(lead){return !!(pfFor(lead).length&&!['closed_won','closed_lost'].includes(lead.stage));}
+function pfFold(lead,top){return !!pfFor(lead).length===top?dpFold('Portfolio link',pfSub(lead),pfBlock(lead),pfOpen(lead)):'';}
+/* one lead's links with everything they did on the page; asked for each time the lead is opened, so it is fresh on a call */
+let pfFullOff=false;
+async function pfLoadLead(id){if(isDemoMode||pfFullOff||pfState==='off')return;
+ try{const rows=await pfRpc('leads_portfolio_lead_links',{p_lead:id});if(!Array.isArray(rows))return;
+  pfLinks=rows.concat(pfLinks.filter(x=>x.lead!==id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));pfState='ok';pfRepaint();}
+ catch(e){if(e.status===404)pfFullOff=true;}}
 async function pfRpc(fn,body){await ensureFreshToken();const go=()=>fetch(`${SB_URL}/rpc/${fn}`,{method:'POST',headers:getHeaders(),body:JSON.stringify(body||{})});let r=await go();if(r.status===401){await ensureFreshToken();r=await go();}
  if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.code||'';}catch(e){}const e=new Error(m||('HTTP '+r.status));e.status=r.status;throw e;}const t=await r.text();return t?JSON.parse(t):null;}
-async function loadPfLinks(){if(isDemoMode){pfState='ok';pfRepaint();return;}pfState='loading';try{pfLinks=(await pfRpc('leads_portfolio_links'))||[];pfState='ok';}catch(e){pfState=(e.status===404||/Could not find the function|PGRST202/i.test(e.message))?'off':'error';}pfRepaint();}
+async function loadPfLinks(){if(isDemoMode){pfState='ok';pfRepaint();return;}pfState='loading';try{pfLinks=(await pfRpc('leads_portfolio_links'))||[];pfState='ok';}catch(e){pfState=(e.status===404||/Could not find the function|PGRST202/i.test(e.message))?'off':'error';}pfRepaint();if(pfState==='ok'&&currentDetailId&&document.getElementById('pfBlock'))pfLoadLead(currentDetailId);}
 async function pfMake(leadId,idp){if(demoGuard())return;const btn=document.getElementById('pfGo-'+idp);const at=document.getElementById('pfAt-'+idp);const key=at?at.value:'';const name=key?(PF_INDUSTRIES.find(x=>x[0]===key)||[])[1]:'';
  if(btn){btn.disabled=true;btn.textContent='Making the link';}
  try{const r=await pfRpc('leads_portfolio_link_make',{p:{lead:leadId,key,at:name||'',hours:String(pfHours[idp]||48)}});pfLinks.unshift(r);toast('Portfolio link made');auditLog&&auditLog('PORTFOLIO_LINK',`lead ${leadId}`);pfRepaint(true);}
@@ -1689,7 +1776,12 @@ async function pfMake(leadId,idp){if(demoGuard())return;const btn=document.getEl
 async function pfAttach(code,leadId){if(demoGuard())return;try{await pfRpc('leads_portfolio_link_attach',{p_code:code,p_lead:leadId});const r=pfLinks.find(x=>x.code===code);if(r)r.lead=leadId;toast('Tied to the lead');pfRepaint();}catch(e){toast('Could not tie it: '+e.message,'error');}}
 function pfRepaint(){const c=pfLinks.filter(r=>r.lead!=null||isMaster()).filter(pfFresh).length;const b=document.getElementById('sbPfBadge');if(b){b.textContent=c;b.style.display=c?'inline':'none';}
  const pg=document.querySelector('.page.active');if(pg&&pg.id==='page-pflinks')renderPfList();
- const blk=document.getElementById('pfBlock');if(blk&&currentDetailId){const l=allLeads.find(x=>x.id===currentDetailId);if(l)blk.outerHTML=pfBlock(l);}}
+ const blk=document.getElementById('pfBlock');if(blk&&currentDetailId){const l=allLeads.find(x=>x.id===currentDetailId);if(l){
+  /* never repaint under a finger that is choosing from a list; keep whatever was unfolded unfolded */
+  if(blk.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+  const open=[...blk.querySelectorAll('details[open][data-k]')].map(d=>d.dataset.k);
+  blk.innerHTML=pfBody(l);open.forEach(k=>{const d=blk.querySelector(`details[data-k="${k}"]`);if(d)d.open=true;});
+  const sb_=document.getElementById('pfSubBox');if(sb_)sb_.outerHTML=pfSub(l);}}}
 function renderPfLinks(){const pg=document.getElementById('page-pflinks');const opts=visibleLeads().filter(l=>!['closed_lost'].includes(l.stage)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="page-label">Sales</div><h1>Portfolio Links</h1><div class="pk-sub">Make a portfolio link for a lead, send it on WhatsApp and see who opened it, for how long and what they loved.</div></div><button class="btn btn-secondary" onclick="pfState='loading';renderPfList();loadPfLinks()">Refresh</button></div>
 <div class="section pk-maker"><div class="section-head"><h3>Make a link for a lead</h3></div><div class="pk-maker-body"><label class="pk-label" for="pfLead">Lead</label><div class="pk-select"><select id="pfLead" onchange="pfPickLead(+this.value)"><option value="">Choose a lead</option>${opts.map(o=>`<option value="${o.id}">${esc(o.name)}${o.contact_name?' · '+esc(o.contact_name):''}</option>`).join('')}</select>${icon('chevron',14)}</div><div id="pfPageMaker"></div></div></div>
@@ -1707,8 +1799,12 @@ function renderPfList(){const box=document.getElementById('pfList');if(!box)retu
  if(!rows.length){box.innerHTML=`<div class="section"><div class="pk-empty">${pfLinks.length?'Nothing matches this filter.':'No portfolio links yet. Choose a lead above to make the first one.'}</div></div>`;return;}
  box.innerHTML=`<div class="pk-count">${rows.length} link${rows.length===1?'':'s'}</div>`+rows.map(r=>`<div class="section pk-card">${pfCard(r,true)}</div>`).join('');}
 function pfDemo(){const t=Date.now(),H=36e5,iso=x=>new Date(x).toISOString();return [
- {code:'demoA1b2C3',lead:9001,for:'Sunrise Café',name:'Amal Perera',industry:'Food and dining',hours:168,phone:'94771234567',made_by:'th',created_at:iso(t-30*H),expires_at:iso(t+138*H),opens:2,visits:[{at:iso(t-2*H),device:'phone',seconds:190,loved:['Leon, reel: Hook'],rating:5,feedback:''},{at:iso(t-20*H),device:'phone',seconds:75,loved:[]}]},
+ {code:'demoA1b2C3',lead:9001,for:'Sunrise Café',name:'Amal Perera',industry:'Food and dining',hours:168,phone:'94771234567',made_by:'th',created_at:iso(t-30*H),expires_at:iso(t+138*H),opens:2,visits:[
+  {at:iso(t-2*H),device:'phone',seconds:190,loved:['Leon, reel: Hook','Cherry Fish, post: Friday catch'],rating:5,feedback:'Love the food reels',tapped:['whatsapp'],sections:['Food and dining','Reels'],pieces:['Leon, reel: Hook','Cherry Fish, post: Friday catch'],dwell:{p:{'Leon, reel: Hook':84,'Cherry Fish, post: Friday catch':41},s:{'Food and dining':132,'Reels':58}}},
+  {at:iso(t-20*H),device:'desk',seconds:75,loved:[],tapped:[],sections:['Websites'],pieces:['Leon, reel: Hook'],dwell:{p:{'Leon, reel: Hook':22},s:{'Websites':31}}}]},
  {code:'demoD4e5F6',lead:9002,for:'Peak Fitness Studio',name:'Dinesh Kumar',industry:'Health and fitness',hours:48,phone:'94762345678',made_by:'th',created_at:iso(t-30*H),expires_at:iso(t+18*H),opens:0,visits:[]},
+ {code:'demoJ1k2L3',lead:9003,for:'Lanka Auto Parts',name:'Ruwan Silva',industry:'Automotive',hours:48,phone:'94713456789',made_by:'pv',created_at:iso(t-98*H),expires_at:iso(t-50*H),opens:1,visits:[{at:iso(t-5*H),device:'phone',expired:true,seconds:0,loved:[]}]},
+ {code:'demoM4n5P6',lead:9007,for:'Golden Spice Restaurant',name:'Kasun Bandara',industry:'Food and dining',hours:48,phone:'94717890123',made_by:'pv',created_at:iso(t-120*H),expires_at:iso(t-72*H),opens:0,visits:[]},
  {code:'demoG7h8I9',lead:null,for:'Harbour Gems',name:'',industry:'',hours:48,phone:'',made_by:'',created_at:iso(t-80*H),expires_at:iso(t-32*H),opens:0,visits:[]}];}
 /* the colour dot: hot green, warm orange, cold red. A colour picked by hand stays until the tag is removed. */
 function tempDot(l){const t=l.temperature==='hot'?'green':l.temperature==='warm'?'orange':'red';const lab={green:'Green, hot',orange:'Orange, warm',red:'Red, cold'}[t];return `<span class="t-dot t-${t}" role="img" aria-label="${lab}" title="${lab}"></span>`;}
@@ -2238,7 +2334,7 @@ function dpFold(title,sub,body,open){return `<details class="dp-fold"${open?' op
 async function openDetail(id){
 const ov=document.getElementById('detailOverlay');const same=currentDetailId===id&&ov.classList.contains('open');
 currentDetailId=id;const lead=allLeads.find(l=>l.id===id);if(!lead)return;
-if(!same)dpTab='tab-prep';
+if(!same){dpTab='tab-prep';pfExt='';setTimeout(()=>pfLoadLead(id),0);}
 const acts=allActivities.filter(a=>a.pipeline_id===id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 const fus=allFollowUps.filter(f=>f.pipeline_id===id).sort((a,b)=>new Date(b.due_date)-new Date(a.due_date));
 const sc=calcScore(lead);const si=stageInfo(lead.stage);const lastAct=acts[0];const dsc=daysSinceContact(lead);
@@ -2261,7 +2357,7 @@ ${nextUpCard(id,fus)}
 <div class="dp-tab-content">
 <div class="dp-tab-pane${dpTab==='tab-prep'?' active':''}" id="tab-prep">
 ${typeof csEntry==='function'?csEntry(lead):''}
-${typeof recCard==='function'?recCard(lead):''}<div class="call-prep"><h4>${icon('clipboard',14)} Call Preparation</h4>
+${pfFold(lead,true)}${typeof recCard==='function'?recCard(lead):''}<div class="call-prep"><h4>${icon('clipboard',14)} Call Preparation</h4>
 ${lastAct?`<div class="cp-row"><div class="cp-label">Last interaction</div><div class="cp-val">${esc(lastAct.summary)}</div></div>`:''}
 ${lastAct?.next_step?`<div class="cp-row"><div class="cp-label">Next step</div><div class="cp-val">${esc(lastAct.next_step)}</div></div>`:''}
 ${lead.pain_points?`<div class="cp-row"><div class="cp-label">Their pain points</div><div class="cp-val">${esc(lead.pain_points)}</div></div>`:''}
@@ -2272,7 +2368,7 @@ ${(!lastAct&&!lead.pain_points&&!lead.objections)?`<div class="cp-empty">Nothing
 ${!closed?`<div class="dp-quick" role="group" aria-label="Call outcome"><span>After the call</span><button class="dp-action" onclick="quickOutcome(${id},'noanswer')">No answer</button><button class="dp-action" onclick="quickOutcome(${id},'callback')">Call back</button><button class="dp-action" onclick="quickOutcome(${id},'packages')">Packages sent</button><button class="dp-action" onclick="quickOutcome(${id},'report')">Report booked</button><button class="dp-action" onclick="openMeeting(${id})">Meeting booked</button><button class="dp-action danger" onclick="openMarkLost(${id},'no_need',1)">Not interested</button></div>`:''}
 ${dpFold('Business links',blSub(lead),blBlock(lead),false)}
 ${dpFold('Call game plan','Opening, questions, objections',buildCallGamePlan(lead,lastAct),false)}
-${dpFold('Portfolio link',pfSub(lead),pfBlock(lead),pfOpen(lead))}
+${pfFold(lead,false)}
 ${dpFold('Quote','Presence, Demand or both, as a PDF',qBlock(lead),false)}
 ${dpFold('Packages link',pkgSub,pkgBlock(lead),pkgOpen)}
 </div>
