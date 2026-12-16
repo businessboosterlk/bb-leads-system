@@ -83,7 +83,7 @@ window.__ST_LOG=[];
 }
 /* the strip behind the clock and the battery. In standalone the page owns it,
    so the page has to paint it or the content shows through. */
-.statusfill{position:fixed;top:0;left:0;right:0;height:var(--sat);z-index:60;pointer-events:none}
+.statusfill{position:fixed;top:0;left:0;right:0;height:var(--sat);z-index:2147483646;pointer-events:none;background:#000}
 .light{
 --bg:#f5f5f7;--surface:#ffffff;--surface-2:#f0f0f4;--surface-3:#e8e8ee;
 --border:#e0e0e8;--border-strong:#d0d0da;
@@ -1029,6 +1029,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 <div class="sb-footer">
 <div class="sb-user"><div class="sb-avatar" id="userAvatar">TH</div><div><div class="sb-uname" id="userName">Thulaib</div><div class="sb-urole" id="userRole">CEO</div></div></div>
 <button class="sb-theme master-only" onclick="showAuditLog()" style="margin-bottom:0"><span style="display:inline-flex;color:var(--text-3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg></span> Audit Log</button>
+<button class="sb-theme al-menu" id="alMenu" onclick="alertsMenuTap()" style="margin-bottom:0"><span style="display:inline-flex;color:var(--text-3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg></span><span id="alMenuText">Phone alerts</span></button>
 <button class="sb-theme" onclick="openModal('privacyModal')" style="margin-bottom:0"><span style="display:inline-flex;color:var(--text-3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span> Privacy Policy</button>
 <button class="sb-signout" onclick="signOut()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign Out</button>
 </div>
@@ -1895,6 +1896,7 @@ pg.innerHTML=`
 </div>
 <div style="display:flex;gap:8px;flex-shrink:0"><button class="btn btn-primary" onclick="openAddLead()">${icon('plus',14)} Add Lead</button><button class="btn btn-secondary" onclick="openCSVImport()">${icon('import',14)} Import</button></div>
 </div>
+${typeof alertsCardHTML==='function'?alertsCardHTML():''}
 
 <div class="ad-hero">
 <div class="ad-card">
@@ -2148,7 +2150,7 @@ function lvOf(l){const tags=[].concat(l.tags||[]).map(t=>String(t||'').trim()).f
  if(tags.some(t=>/^meta-lead-form$/i.test(t))||/meta/i.test(l.source||'')){const t=tags.find(x=>!LV_PLAIN.test(x));return{tab:'other',camp:t?t.toLowerCase():''};}
  return{tab:'none',camp:''};}
 function lvName(k){return LV_NAMES[k]||String(k||'').toUpperCase();}
-function lvCell(l){const c=lvOf(l);return c.camp?`<span class="lv-cell">${esc(lvName(c.camp))}</span>`:`<span class="lv-cell lv-none">${c.tab==='other'?'Form name not saved':'None'}</span>`;}
+function lvCell(l){const c=lvOf(l);return c.camp?`<span class="lv-cell">${esc(lvName(c.camp))}</span>`:`<span class="lv-cell lv-none${c.tab==='other'?'':' lv-blank'}">${c.tab==='other'?'Form name not saved':'None'}</span>`;}
 function lvKeep(l){if(lvTab==='all'&&!lvCamp)return true;const c=lvOf(l);if(lvTab!=='all'&&c.tab!==lvTab)return false;if(lvCamp&&c.camp!==lvCamp)return false;return true;}
 function lvAddr(){try{const u=new URLSearchParams(location.search);if(lvTab==='all')u.delete('view');else u.set('view',lvTab);if(lvCamp)u.set('camp',lvCamp);else u.delete('camp');const s=u.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);}catch(e){}}
 /* the tab in use is scrolled into sight inside the tab row only, never the page */
@@ -3214,9 +3216,15 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
  #page-dashboard .ad-row .btn,#page-dashboard .ad-row button{flex:0 0 auto}
  /* a very long lead name ran to five lines in Up next: two lines, then an ellipsis */
  #page-dashboard .ad-row .ad-rname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
- /* the alerts pill is for turning alerts on; once they are on it lives in the drawer */
- #bbpush-pill[data-on]{display:none!important}
- body:has(.sidebar.open) #bbpush-pill[data-on]{display:flex!important}
+ /* alerts on the phone: the push canon's floating box and pill sat on the header and over the
+    list. They never show on a phone; the dashboard carries one alerts card in the page flow and
+    the menu carries the switch (alertsUI below, outside the canon so parity.sh stays PASS) */
+ #bbpush-banner,#bbpush-pill{display:none!important}
+ .al-card{display:flex}
+ .al-menu{display:flex}
+ .al-menu[hidden]{display:none}
+ /* a lead with no campaign printed a bare "None" line on its All Leads card */
+ #page-leads .leads-table td:has(>.lv-blank){display:none}
  /* the lead panel fills the phone, so it starts below the clock; the strip above it is solid */
  /* the sticky .dp-bar already pads the home bar; the panel's own --sab bottom padding made
     Safari stick the bar 34pt up and scroll the call chips through the strip below it */
@@ -3238,6 +3246,12 @@ body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
    the first screen. On the phone each lead is a card and the filters are one row you swipe.
    .lt-filters is display:contents on the desk, so the desk toolbar is unchanged. */
 .lt-filters{display:contents}
+.al-card,.al-menu{display:none}
+.al-card{align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.al-card .al-text{flex:1 1 180px;min-width:0;font-size:13px;line-height:1.4;color:var(--text-2)}
+.al-card .al-text b{display:block;font-size:14px;color:var(--text);margin-bottom:2px}
+.al-card .al-go{flex:0 0 auto;width:auto;min-height:44px}
+.al-card .al-x{flex:0 0 auto;min-height:44px;padding:0 12px;border:0;background:none;color:var(--text-3);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 @media(max-width:768px){
  .leads-toolbar{flex-wrap:nowrap;align-items:stretch}
  .leads-toolbar .lt-filters{width:calc(100% + 32px);min-width:0;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -3880,7 +3894,18 @@ async function runSelfTest(){
    const root=document.documentElement;
    ok('Shell: viewport-fit=cover is set, so env() is not always 0',
       /viewport-fit\s*=\s*cover/.test((document.querySelector('meta[name=viewport]')||{content:''}).content));
-   ok('Shell: the page paints the status bar strip',!!document.querySelector('.statusfill'));
+   /* L-LEADS-035: this used to pass when .statusfill merely EXISTED. It had a height and no
+      background, so it painted nothing and the clock sat on the page. Now it reads what is painted:
+      with a 59px inset the strip must be 59px tall, solid black, and above every layer that scrolls
+      or floats, so the white clock (black-translucent) reads in dark AND light. */
+   (function(){const sf=document.querySelector('.statusfill');
+    if(!sf){ok('Shell: the status bar strip is painted solid black, above everything',false,'NO .statusfill FOUND');return;}
+    const had=root.style.getPropertyValue('--sat');root.style.setProperty('--sat','59px');
+    const st=cs(sf),h=Math.round(parseFloat(st.height)),bg=st.backgroundColor,z=parseInt(st.zIndex)||0;
+    const top=Math.max(0,...[...document.querySelectorAll('.mobile-header,.topbar,.sidebar,.modal-overlay,.detail-overlay,.cmd-overlay,.toast,#bbpush-banner,#bbpush-pill')].map(e=>parseInt(cs(e).zIndex)||0));
+    if(had)root.style.setProperty('--sat',had);else root.style.removeProperty('--sat');
+    ok('Shell: the status bar strip is painted solid black, above everything',h===59&&bg==='rgb(0, 0, 0)'&&z>top,
+       'height '+h+'px, colour '+bg+', layer '+z+' against the highest other layer '+top);})();
    /* NAMED FOR WHAT IT PROVES, not for what we want to be true. This asserts the
       TAG is present. It cannot assert the URL resolves: the page's own CSP sets
       connect-src to Supabase only, so the harness is not allowed to fetch its
@@ -3898,8 +3923,11 @@ async function runSelfTest(){
    ok('Shell: the service worker registration is wired',
       'serviceWorker' in navigator && /serviceWorker.*register\(/s.test(APPSRC),
       'registration call present in source');
-   const bar=document.querySelector('.topbar');
-   if(!bar){ok('Shell: chrome moves down for a notch',false,'NO .topbar FOUND, this check proved nothing');
+   /* L-LEADS-035: this measured .topbar, which the phone layer HIDES. The phone shows .mobile-header,
+      which had no inset, so the logo sat under the clock while this check passed. Measure the bar a
+      person can SEE at this width. Run it at phone width (390) to prove the phone. */
+   const bar=[...document.querySelectorAll('.mobile-header,.topbar')].find(b=>cs(b).display!=='none');
+   if(!bar){ok('Shell: chrome moves down for a notch',false,'NO VISIBLE TOP BAR FOUND, this check proved nothing');
             ok('Shell: and adds no phantom gap without one',false,'not proven');return;}
    /* env() cannot be read or faked from JS, which is exactly WHY the inset is
       stored in an overridable variable. Push it and assert the chrome moved.
@@ -3912,7 +3940,7 @@ async function runSelfTest(){
    const without=parseFloat(cs(bar).paddingTop);
    if(had)root.style.setProperty('--sat',had);else root.style.removeProperty('--sat');
    ok('Shell: chrome moves down for a notch',Math.round(withNotch-without)===59,
-      'padding-top '+without+'px -> '+withNotch+'px, the full 59px inset is honoured');
+      '.'+bar.className.split(' ')[0]+' at '+innerWidth+'px: padding-top '+without+'px -> '+withNotch+'px');
    ok('Shell: and adds no phantom gap without one',without<59,
       'padding-top without an inset is '+without+'px, the bar\'s own padding');
   })();
@@ -4168,8 +4196,56 @@ var BBPUSH=(function(){
 })();
 </script>
 <!-- @@BB_PUSH_END@@ -->
-<script>/* L-LEADS-035: mark the alerts pill once alerts are on, outside the push canon (parity.sh) */
-(function(){function mark(){var p=document.getElementById('bbpush-pill');if(!p)return;if(/^Alerts on/.test(p.textContent||''))p.setAttribute('data-on','');else p.removeAttribute('data-on');}
-new MutationObserver(mark).observe(document.documentElement,{childList:true,subtree:true,characterData:true});})();</script>
+<script>/* L-LEADS-035, 16 Dec 2026: alerts on the phone. The push canon above draws a box fixed at the top
+   (it landed on the header) and a pill fixed bottom left (it sat over the list), and Thulaib could not
+   use either. On a phone both are hidden by CSS and this draws ONE alerts card in the dashboard flow
+   plus a switch in the menu. It only READS BBPUSH.status() and calls BBPUSH.enable() and BBPUSH.test(),
+   so the canon block is untouched and parity.sh stays PASS. The desk keeps the canon box and pill. */
+var _alErr='';
+function alertsState(){
+ if(typeof BBPUSH==='undefined')return 'none';
+ var s=BBPUSH.status();
+ if(!s.supported||s.permission==='denied')return 'none';
+ if(s.registered)return 'on';
+ if(s.ios&&!s.standalone)return 'install';
+ if(_alErr)return 'error';
+ if(s.permission==='granted')return 'pending';
+ return 'off';
+}
+function alertsDismissed(){try{return (Date.now()-(+localStorage.getItem('bbpush_dismiss_leads-system')||0))<7*864e5;}catch(e){return false;}}
+function alertsKey(){return alertsState()+'|'+_alErr.length;}
+function alertsCardHTML(){
+ var st=alertsState(); if(alertsDismissed()||!/^(off|install|error)$/.test(st))return '';
+ var t=st==='install'?['Phone alerts need the Home Screen app','Open this app from its Home Screen icon to turn alerts on.']
+      :st==='error'?['Alerts could not be turned on',esc(_alErr)]
+      :['Phone alerts are off','Get an alert when work moves to you.'];
+ var go=st==='install'?'':'<button type="button" class="btn btn-primary al-go" onclick="alertsTurnOn(this)">'+(st==='error'?'Try again':'Turn on alerts')+'</button>';
+ return '<div class="al-card" id="alCard" data-k="'+alertsKey()+'"><div class="al-text"><b>'+t[0]+'</b>'+t[1]+'</div>'+go+'<button type="button" class="al-x" onclick="alertsNotNow()">Not now</button></div>';
+}
+function alertsRefresh(){
+ var c=document.getElementById('alCard'),h=alertsCardHTML();
+ if(c&&!h)c.remove(); else if(c&&h&&c.getAttribute('data-k')!==alertsKey())c.outerHTML=h;
+ var m=document.getElementById('alMenu'),mt=document.getElementById('alMenuText');if(!m||!mt)return;
+ var st=alertsState(); m.hidden=(st==='none');
+ var t=st==='on'?'Phone alerts on · tap to test':st==='install'?'Phone alerts: open from Home Screen':st==='pending'?'Phone alerts: turning on':'Phone alerts off · tap to turn on';
+ if(mt.textContent!==t)mt.textContent=t;
+}
+function alertsNotNow(){try{localStorage.setItem('bbpush_dismiss_leads-system',String(Date.now()));}catch(e){}alertsRefresh();}
+async function alertsTurnOn(btn){
+ if(btn){btn.disabled=true;btn.textContent='Turning on';}
+ try{_alErr='';var ok=await BBPUSH.enable();if(!ok&&typeof toast==='function')toast('Alerts were not allowed on this phone');}
+ catch(e){_alErr=String(e&&e.message||e);}
+ alertsRefresh();
+}
+async function alertsMenuTap(){
+ var st=alertsState();
+ if(st==='on'){try{var r=await BBPUSH.test();toast(r&&r.sent?'Test alert sent':'Test failed: '+(r&&r.error||'no phone'));}catch(e){toast('Test failed: '+(e&&e.message||e));}return;}
+ if(st==='install'){toast('Open the app from its Home Screen icon to turn alerts on');return;}
+ if(st==='off'||st==='error')alertsTurnOn(null);
+}
+(function(){var q=0;function tick(){if(q)return;q=requestAnimationFrame(function(){q=0;alertsRefresh();});}
+ new MutationObserver(tick).observe(document.body,{childList:true,subtree:true,characterData:true});
+ window.addEventListener('load',function(){setTimeout(alertsRefresh,3000);});})();
+</script>
 </body>
 </html>
