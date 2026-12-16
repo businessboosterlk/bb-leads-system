@@ -2244,6 +2244,7 @@ ${nextUpCard(id,fus)}
 <div class="dp-tabs" role="tablist">${tabs.map(t=>`<div class="dp-tab${dpTab===t[0]?' active':''}" role="tab" onclick="switchTab(this,'${t[0]}')">${t[1]}</div>`).join('')}</div>
 <div class="dp-tab-content">
 <div class="dp-tab-pane${dpTab==='tab-prep'?' active':''}" id="tab-prep">
+${typeof csEntry==='function'?csEntry(lead):''}
 <div class="call-prep"><h4>${icon('clipboard',14)} Call Preparation</h4>
 ${lastAct?`<div class="cp-row"><div class="cp-label">Last interaction</div><div class="cp-val">${esc(lastAct.summary)}</div></div>`:''}
 ${lastAct?.next_step?`<div class="cp-row"><div class="cp-label">Next step</div><div class="cp-val">${esc(lastAct.next_step)}</div></div>`:''}
@@ -2557,7 +2558,7 @@ const PLAYBOOK=[
 {key:'calls',label:'Form lead calls',pitch:'They filled in our form, so they came to us. Read their answers back, check the price fits, then book the free report.',
 who:'Every lead from the BB lead form. Their three form answers are in the Intel tab under pain points.',
 note:'Price check before any report: "Our clients invest from 150,000 a month, with their own ad budget on top. Set against what fixing this means to you, is that a level you are comfortable with?" Yes earns the report. Not sure gets the packages link, the video and client pages. No report.',
-packages:[{n:'Option one: Studio',p:'LKR 150,000/mo',i:'Fits when they have someone who posts and runs ads. We make all the content with the strategy behind it; their person posts it and runs the ads; we guide them on a call each month. Move up or down at any month end'},{n:'Option two: Managed',p:'LKR 220,000/mo',i:'Fits when nobody in their team runs the page. We make the content and run the page: posting every day and their ads. We keep an eye on messages so no enquiry is missed. Move up or down at any month end'},{n:'Option three: Apex',p:'LKR 440,000/mo',i:'Fits when they want sales tracked, not just posts. Everything in option two, plus a brand and competitor study, Facebook, Instagram and Google ads as one plan, every enquiry tracked to a sale, a weekly blog post and the website looked after. Six months. Ad budget from about 300,000 a month'}],
+packages:[{n:'Option one: Presence',p:'LKR 150,000/mo',i:'Look credible and active every week. Facebook and Instagram: 9 posts, 9 stories and 4 videos a month. Ad budget on top, paid to Meta'},{n:'Option two: Demand',p:'LKR 290,000/mo',i:'Bring in real enquiries. Facebook, Instagram, TikTok and LinkedIn: 12 posts, 12 stories and 6 videos a month, 2 animated. Ad budget on top, paid to Meta'},{n:'Option three: Growth',p:'LKR 580,000/mo',i:'Marketing and sales working together. Facebook, Instagram, TikTok and LinkedIn: 15 posts, 15 stories and 8 videos a month, 4 animated. Ad budget on top, paid to Meta'}],
 discovery:['Before dialling: read their form answers, then look at their page for one minute and note ONE thing (last post date, no prices, no WhatsApp button).','Open: "This is [You] from Business Booster, the digital marketing agency in Colombo. You filled in our form on Facebook yesterday about getting more customers online. Is now a good time for two minutes?" Busy? Get a time: before 5 or after 7.','Their business first: "What do you sell and who usually buys it?"','Their answers and what you noticed: "You told us [answer]. I had a quick look at your page and noticed [the one thing]. Tell me more about that."','THE PUSH, the free report: "Let me go through your pages and put together a free consultancy report for [Business]: what is working, the three things most likely losing you customers and what I would fix first. 20 minutes, yours to keep whether we work together or not. Would that be useful?" Then wait.','The fit, after they want it: "Do you have someone who posts and runs your ads?" Then one option, one price, ad budget on top, month to month. "If the report shows we can fix this, is that a range you would consider?"','Yes: book the day and time, get their page link on WhatsApp, tap Report booked. Not sure: send the packages, tap Packages sent. No report is made.'],
 objections:[{q:'How much is it?',a:'It starts from 150,000 a month. Rather than read them all out, I will send you the packages page now: it shows exactly what is in each.'},{q:'Just WhatsApp me the details',a:'I will. When can I walk you through it, tomorrow or the day after?'},{q:'We tried an agency. It did not work',a:'What did they promise and what did you get? That is why we start with a free report on your own pages.'},{q:'Who have you done this for?',a:'We work with businesses like [client one] and [client two]. I will send you their pages with the packages.'},{q:'Am I locked in?',a:'Options one and two move up or down at any month end. Only option three is six months.'},{q:'What happens first?',a:'Your first shoot is within two weeks of starting. Your first posts come to you for approval in the same fortnight.'},{q:'Can you guarantee results?',a:'No honest agency can. I can show you real work and a clear plan. Then you decide.'}]},
 {key:'web',label:'Website & SEO',pitch:'We keep your website fast, fresh and found on Google, so it earns instead of leaks.',
@@ -2579,10 +2580,7 @@ objections:[
 {key:'dm',label:'Digital Marketing',pitch:'We turn your social media into a revenue stream, not just content.',
 who:'Businesses whose social is just a presence, not a revenue channel. They want growth, enquiries, and sales from social, done for them.',
 note:'Ad boosting spend is separate, paid by the client to the platform.',
-packages:[
-{n:'Studio',p:'LKR 150,000/mo',i:'We make it, you post it. 8 posts, 4 camera videos, 12 stories, a content plan and captions. Ads run by the client'},
-{n:'Managed',p:'LKR 220,000/mo',tag:'Most clients',i:'We make it and run it. 12 posts, 6 camera videos, a story every day, posting, ads managed and a Friday call'},
-{n:'Apex',p:'LKR 440,000/mo',i:'We make it sell. 15 posts, 8 camera videos, a story every day, ads, leads, a blog post every week and website maintenance. Six months'}],
+packages:[{n:'Presence',p:'LKR 150,000/mo',i:'Look credible and active every week. Facebook and Instagram: 9 posts, 9 stories and 4 videos a month. Ad budget on top, paid to Meta'},{n:'Demand',p:'LKR 290,000/mo',i:'Bring in real enquiries. Facebook, Instagram, TikTok and LinkedIn: 12 posts, 12 stories and 6 videos a month, 2 animated. Ad budget on top, paid to Meta'},{n:'Growth',p:'LKR 580,000/mo',i:'Marketing and sales working together. Facebook, Instagram, TikTok and LinkedIn: 15 posts, 15 stories and 8 videos a month, 4 animated. Ad budget on top, paid to Meta'}],
 discovery:['Is your social media actually bringing you enquiries and customers, or is it more just a presence thing?','If nothing changed on your social in six months, what would that cost you?','Who runs it now, and are they growing your revenue or mainly posting?'],
 objections:[
 {q:'We tried ads and they did not work',a:'Usually it is one of three things: the offer, the creative, or the targeting. We fix all three, and boosting is your spend so you stay in control.'},
@@ -2601,11 +2599,15 @@ objections:[
 {q:'What if it breaks',a:'That is what the 30,000 a month retainer is for. We maintain it, fix it, and improve it, so you are never stuck.'}]}
 ];
 let playbookTab=localStorage.getItem('bb_playbook_tab')||'calls';
-function playbookLineFor(lead){
+/* Call screen, 16 Dec 2026: picked by KEY, never by place. The Form lead calls tab went in at [0]
+   and every index here was one out. The campaign tag decides first, then the words on the lead. */
+function playbookLineFor(lead){const by=k=>PLAYBOOK.find(l=>l.key===k)||null;
+const tab=typeof lvOf==='function'?lvOf(lead).tab:'';
+if(tab==='web')return by('web');if(tab==='sys')return by('sys');if(tab==='social')return by('dm');
 const hay=((lead.package_interest||'')+' '+(lead.type||'')+' '+(lead.notes||'')).toLowerCase();
-if(/seo|website|web site|maintenance|combo/.test(hay)||lead.type==='web')return PLAYBOOK[0];
-if(/system|crm|booking|software|app\b/.test(hay))return PLAYBOOK[2];
-if(/spark|ignite|blaze|social|marketing|smm/.test(hay))return PLAYBOOK[1];
+if(/seo|website|web site|maintenance|combo/.test(hay)||lead.type==='web')return by('web');
+if(/system|crm|booking|software|app\b/.test(hay))return by('sys');
+if(/presence|demand|growth|spark|ignite|blaze|social|marketing|smm/.test(hay))return by('dm');
 return null;}
 function renderPlaybook(){
 const pg=document.getElementById('page-playbook');
@@ -4090,5 +4092,7 @@ var BBPUSH=(function(){
 })();
 </script>
 <!-- @@BB_PUSH_END@@ -->
+<script src="call-screen-data.js"></script>
+<script src="call-screen.js"></script>
 </body>
 </html>
