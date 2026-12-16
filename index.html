@@ -983,6 +983,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
    full black. No second shade, no line between them, dark AND light. Covers every bar that can sit under
    the clock: app header, open menu, lead page header, call screen header. Desk is not touched. */
 @media(max-width:768px){
+ /* a bare 1fr is minmax(auto,1fr): one long activity line made Hot leads and Recent activity wider than the phone */
+ #page-dashboard .ad-grid2{grid-template-columns:minmax(0,1fr)}
+ #page-dashboard .ad-grid2>*{min-width:0}
  .mobile-header,.sidebar,.dp-header,.cs-head{--surface:#000;--surface-2:#1c1d23;--surface-3:#24252d;--border:rgba(255,255,255,.07);--border-strong:rgba(255,255,255,.13);--text:#f4f5f7;--text-2:#aeb0ba;--text-3:#7c7e8a;--glass:rgba(255,255,255,.03);color:var(--text)}
  .mobile-header,.dp-header,.cs-head{background:#000 !important;border-bottom:none !important;box-shadow:none !important}
  .sidebar{background:#000 !important}
