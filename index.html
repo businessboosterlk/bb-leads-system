@@ -727,7 +727,7 @@ html:not(.light) #page-revenue .rev-wrap{box-shadow:0 1px 2px rgba(0,0,0,0.3),0 
 .form-row{margin-bottom:12px}
 .form-row label{font-size:11px;margin-bottom:4px}
 input,select,textarea{font-size:16px;padding:12px 14px;border-radius:10px}
-.btn{padding:12px 18px;font-size:14px;width:100%;min-height:44px;border-radius:10px}
+.btn{padding:12px 18px;font-size:14px;min-height:44px;border-radius:10px;white-space:nowrap}
 .modal-footer .btn{width:auto;flex:1}
 
 /* Command palette */
@@ -1877,7 +1877,7 @@ const monthName=new Date().toLocaleDateString('en-US',{month:'long'});
 // Briefing sentence
 const hr=new Date().getHours();const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
 const brParts=[];
-if(closingSoon.length)brParts.push(`<span class="br-hi"><b>${fmtValue(closingVal)}</b></span> is close to landing across ${closingSoon.length} deal${closingSoon.length>1?'s':''} in proposal or negotiation`);
+if(closingSoon.length)brParts.push(Number(closingVal)>0?`<span class="br-hi"><b>${fmtValue(closingVal)}</b></span> is close to landing across ${closingSoon.length} deal${closingSoon.length>1?'s':''} in proposal or negotiation`:`<span class="br-hi"><b>${closingSoon.length} deal${closingSoon.length>1?'s':''}</b></span> ${closingSoon.length>1?'are':'is'} in proposal or negotiation`);
 if(atRisk.length)brParts.push(`<span class="br-risk"><b>${atRisk.length} deal${atRisk.length>1?'s':''}</b> worth ${fmtValue(atRiskVal)}</span> ${atRisk.length>1?'are':'is'} going cold`);
 if(overdueFUs.length)brParts.push(`<span class="br-warn"><b>${overdueFUs.length}</b> follow-up${overdueFUs.length>1?'s are':' is'} overdue</span>`);
 if(!brParts.length)brParts.push(`your pipeline is calm - <b>${active.length}</b> active deals and nothing urgent right now`);
@@ -1899,8 +1899,8 @@ pg.innerHTML=`
 <div class="ad-hero">
 <div class="ad-card">
 <div class="ad-lbl">${closingSoon.length?'Closing this week':'Open pipeline'}</div>
-<div class="ad-focus-money" data-count="${closingSoon.length?closingVal:pipeVal}" data-fmt="value">${fmtValue(closingSoon.length?closingVal:pipeVal)}</div>
-<div class="ad-focus-ctx">${closingSoon.length?`${closingSoon.length} deal${closingSoon.length>1?'s':''} in proposal or negotiation. Your best shot is <b>${esc(_closeSorted[0].name)}</b> - keep it moving.`:`Push your active deals toward proposal to build momentum. Weighted pipeline is <b>${fmtValue(weightedVal)}</b>.`}</div>
+${Number(closingSoon.length?closingVal:pipeVal)>0?`<div class="ad-focus-money" data-count="${closingSoon.length?closingVal:pipeVal}" data-fmt="value">${fmtValue(closingSoon.length?closingVal:pipeVal)}</div>`:`<div class="ad-focus-money ad-focus-none">No deal values yet</div>`}
+<div class="ad-focus-ctx">${closingSoon.length?`${closingSoon.length} deal${closingSoon.length>1?'s':''} in proposal or negotiation. Your best shot is <b>${esc(_closeSorted[0].name)}</b>. Keep it moving.`:`Push your active deals toward proposal to build momentum. Weighted pipeline is <b>${fmtValue(weightedVal)}</b>.`}</div>
 ${closingSoon.length?`<div class="ad-chips">${_closeSorted.slice(0,3).map((l,i)=>`<span class="ad-chip ${i===0?'hot':''}">${esc(l.name)} · ${WIN_PROB[l.stage]||0}%</span>`).join('')}</div>`:''}
 </div>
 <div class="ad-card ad-ring-card">
@@ -3204,6 +3204,19 @@ button,label,.sb-link,.btn,.modal-close,.tab,.stage-head,[role="button"]{
 body:has(.modal-overlay.open) #bbpush-pill{display:none!important}
 @media(max-width:768px){.toast{bottom:calc(68px + var(--sab))}}
 .toast:not(.show){pointer-events:none}
+/* L-LEADS-035, 16 Dec 2026: the phone header is .mobile-header, not .topbar. Only .topbar
+   took --sat, and the phone layer hides .topbar, so on a Home Screen iPhone the logo, theme
+   and menu sat under the clock and the island. The header owns the top inset on phones. */
+@media(max-width:768px){
+ .mobile-header{padding-top:calc(12px + var(--sat))}
+ .main{padding-bottom:calc(72px + var(--sab))}
+ #page-dashboard .ad-row>*:not(.btn):not(button){min-width:0}
+ #page-dashboard .ad-row .btn,#page-dashboard .ad-row button{flex:0 0 auto}
+ .ad-focus-none{font-size:20px;color:var(--text-3)}
+ /* the alerts pill is for turning alerts on; once they are on it lives in the drawer */
+ #bbpush-pill[data-on]{display:none!important}
+ body:has(.sidebar.open) #bbpush-pill[data-on]{display:flex!important}
+}
 
 /* 5 · vh is measured against the TALLEST the viewport ever gets, so a sheet at
       90vh pushes its own close button off the bottom the moment the address
@@ -4090,5 +4103,8 @@ var BBPUSH=(function(){
 })();
 </script>
 <!-- @@BB_PUSH_END@@ -->
+<script>/* L-LEADS-035: mark the alerts pill once alerts are on, outside the push canon (parity.sh) */
+(function(){function mark(){var p=document.getElementById('bbpush-pill');if(!p)return;if(/^Alerts on/.test(p.textContent||''))p.setAttribute('data-on','');else p.removeAttribute('data-on');}
+new MutationObserver(mark).observe(document.documentElement,{childList:true,subtree:true,characterData:true});})();</script>
 </body>
 </html>
