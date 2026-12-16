@@ -1,4 +1,5 @@
-/* CALL RECORDER for the BB Leads System (16 Dec 2026). Desk only: the laptop listens to a phone on speaker.
+/* CALL RECORDER for the BB Leads System (16 Dec 2026). Laptop: Record listens to a phone on speaker.
+   Phone or laptop: Add recording takes the file the iPhone's own call recorder saved from Notes.
    One person sees it (code 'th'); the database enforces that, this file only hides the button.
    Audio: private bucket call-recordings. Row: lead_call_notes. No yes from the caller, no upload. */
 (function(){
@@ -7,6 +8,8 @@ const cache=new Map();let rec=null,url=null;
 const mine=()=>typeof currentUser!=='undefined'&&!!currentUser&&currentUser.code==='th'&&!isDemoMode;
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const MIC='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
+const ic=d=>'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>',PLUS=ic('<path d="M5 12h14"/><path d="M12 5v14"/>'),CHEV=ic('<path d="m9 18 6-6-6-6"/>');
+const label=id=>!rec?'Record':rec.lead===id&&!rec.file?'Recording':'Busy';
 const css=document.createElement('style');css.textContent=`
 .rc-card{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px 16px;margin:0 0 16px}
 .rc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -18,9 +21,12 @@ const css=document.createElement('style');css.textContent=`
 .rc-row{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
 .rc-line{display:flex;align-items:center;gap:8px}.rc-line .rc-when{flex:1;min-width:0;font-size:13px;color:var(--text)}
 .rc-row audio{width:100%;height:40px;margin-top:10px;display:block}
-.rc-phone{display:none}
-@media(max-width:820px){.rc-desk{display:none}.rc-phone{display:block}}
+.rc-phone{display:none}.rc-btns{display:flex;gap:8px;flex:none}
+.rc-how{margin-top:10px;font-size:12px;line-height:1.5;color:var(--text-2)}.rc-how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--text)}.rc-how summary::-webkit-details-marker{display:none}
+.rc-how summary svg{margin-left:6px;transition:transform .15s}.rc-how[open] summary svg{transform:rotate(90deg)}.rc-how ol{margin:0;padding-left:18px}.rc-how li{margin:0 0 6px}
+@media(max-width:820px){.rc-desk{display:none!important}.rc-phone{display:block}.rc-top{display:block}.rc-btns{margin-top:12px}.rc-btns .rc-btn{flex:1}}
 #rcBar{position:fixed;left:24px;bottom:24px;width:400px;max-width:calc(100vw - 48px);z-index:250;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+@media(max-width:820px){#rcBar{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}body:has(#rcBar) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px)}}
 #rcBar .rc-head{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
 #rcBar .rc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rcBar .rc-time{font-variant-numeric:tabular-nums}
@@ -34,11 +40,11 @@ body:has(#rcBar) #bbpush-pill{display:none!important}`;document.head.appendChild
 
 /* ---------- the card on the lead ---------- */
 window.recCard=function(lead){if(!mine())return '';load(lead.id);
-return `<div class="rc-card" id="rcCard" data-lead="${lead.id}"><div class="rc-top"><div><div class="rc-t">Call recording</div><div class="rc-s rc-desk">Put the phone on speaker beside this laptop. Only you can open these.</div><div class="rc-s rc-phone">Record from the laptop. You can listen here. Only you can open these.</div></div><button class="rc-btn go rc-desk" id="rcStart" onclick="recStart(${lead.id})"${rec?' disabled':''}>${MIC} ${rec?(rec.lead===lead.id?'Recording':'Busy'):'Record'}</button></div><div id="rcList">${list(lead.id)}</div></div>`;};
+return `<div class="rc-card" id="rcCard" data-lead="${lead.id}"><div class="rc-top"><div><div class="rc-t">Call recording</div><div class="rc-s rc-desk">Put the phone on speaker beside this laptop. Only you can open these.</div><div class="rc-s rc-phone">Record the call with your iPhone, then add it here. Only you can open these.</div></div><div class="rc-btns"><button class="rc-btn go rc-desk" id="rcStart" onclick="recStart(${lead.id})"${rec?' disabled':''}>${MIC} ${label(lead.id)}</button><button class="rc-btn" id="rcAdd" onclick="recAdd(${lead.id})"${rec?' disabled':''}>${PLUS} Add recording</button></div></div><details class="rc-how"><summary>How to record on the iPhone ${CHEV}</summary><ol><li>On the call, tap More, then Call Recording. Both of you hear a notice.</li><li>After the call, open Notes, then Call Recordings. Open the recording, tap More, then Save Audio Files.</li><li>Come back to this lead and tap Add recording.</li></ol></details><div id="rcList">${list(lead.id)}</div></div>`;};
 function list(id){const c=cache.get(id);if(!c)return '';if(c.err)return `<div class="rc-row rc-s">Could not load the recordings. <button class="rc-btn" onclick="recReload(${id})">Try again</button></div>`;
 return c.rows.map(r=>`<div class="rc-row" data-rec="${r.id}"><div class="rc-line"><div class="rc-when">${fmtDateTime(r.created_at)} · ${clock(r.seconds)}</div><button class="rc-btn" onclick="recPlay('${r.id}')">Listen</button><button class="rc-btn" onclick="recDelete('${r.id}')">Delete</button></div></div>`).join('');}
 function paint(id){const card=document.getElementById('rcCard');if(card&&+card.dataset.lead===id)document.getElementById('rcList').innerHTML=list(id);}
-function cardBtn(){const b=document.getElementById('rcStart'),c=document.getElementById('rcCard');if(!b||!c)return;b.disabled=!!rec;b.innerHTML=MIC+' '+(rec?(rec.lead===+c.dataset.lead?'Recording':'Busy'):'Record');}
+function cardBtn(){const b=document.getElementById('rcStart'),c=document.getElementById('rcCard');if(!b||!c)return;b.disabled=document.getElementById('rcAdd').disabled=!!rec;b.innerHTML=MIC+' '+label(+c.dataset.lead);}
 async function load(id,force){if(cache.has(id)&&!force)return;const had=cache.get(id);if(!had)cache.set(id,{rows:[]});
 try{const{data,error}=await sbClient.from(TABLE).select('id,audio_path,seconds,created_at').eq('pipeline_id',id).order('created_at',{ascending:false});if(error)throw error;cache.set(id,{rows:data||[]});}catch(e){console.warn('recordings',e);cache.set(id,{rows:[],err:true});}paint(id);}
 window.recReload=id=>load(id,true);
@@ -57,6 +63,24 @@ window.recDelete=async function(rid){const f=find(rid);if(!f||!confirm('Delete t
 const s=await sbClient.storage.from(BUCKET).remove([f.r.audio_path]);if(s.error){toast('Could not delete it. Try again','error');return;}
 const d=await sbClient.from(TABLE).delete().eq('id',rid).select('id');if(d.error||!d.data.length){toast('The sound is gone but the line stayed. Press Delete again','error');return;}
 cache.get(f.id).rows=cache.get(f.id).rows.filter(x=>x.id!==rid);paint(f.id);toast('Recording deleted');};
+
+/* ---------- add a file the iPhone recorded ---------- */
+const BIG=50*1024*1024;
+window.recAdd=function(id){if(rec||!mine())return;const lead=allLeads.find(l=>l.id===id);if(!lead)return;
+let i=document.getElementById('rcFile');if(i)i.remove();i=document.createElement('input');i.type='file';i.id='rcFile';i.accept='.m4a';i.hidden=true;
+i.onchange=()=>{const f=i.files[0];i.remove();if(f)addFile(lead,f);};document.body.appendChild(i);i.click();};
+async function addFile(lead,f){if(rec||!mine())return;
+if(!/^audio\/(mp4|x-m4a|m4a|aac-?.*)$/.test(f.type)&&!/\.m4a$/i.test(f.name)){toast('That is not a call recording. Pick the m4a file you saved from Notes','error');return;}
+if(f.size>BIG){toast('That file is over 50 MB, too big to add','error');return;}
+const me=rec={lead:lead.id,name:lead.name||'',file:true,state:'reading',yes:null,secs:0,chunks:[]};me.tick=setInterval(()=>{if(rec===me&&!mine())recDrop();},500);cardBtn();bar();
+let s=0;try{me.blob=new Blob([await f.arrayBuffer()],{type:'audio/mp4'});s=await lengthOf(me.blob);}catch(e){console.warn('read recording',e);}
+if(rec!==me)return;
+if(!s||s>3700){off(me);end();toast(s?'That recording is over an hour, too long to add':'That file would not open. Save it from Notes again, then try once more','error');return;}
+document.getElementById('toast').classList.remove('show');me.secs=Math.max(1,Math.round(s));me.state='agree';bar();}
+function lengthOf(blob){return new Promise((ok,no)=>{const a=document.createElement('audio'),u=URL.createObjectURL(blob),done=(f,v)=>{clearTimeout(t);a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');URL.revokeObjectURL(u);f(v);},t=setTimeout(()=>done(no,new Error('slow')),15000);
+a.preload='metadata';a.onloadedmetadata=()=>isFinite(a.duration)&&a.duration>0?done(ok,a.duration):done(no,new Error('no length'));a.onerror=()=>done(no,new Error('not sound'));a.src=u;a.load();});}
+window.recAgree=function(){const me=rec;if(!me||me.state!=='agree')return;if(!mine()){recDrop();return;}me.yes=new Date().toISOString();off(me);save(me);};
+window.recRefuse=function(){if(!rec||rec.state!=='agree')return;recDrop();toast('Not saved. Delete it from Notes too');};
 
 /* ---------- recording ---------- */
 window.recStart=async function(id){if(rec||!mine())return;const lead=allLeads.find(l=>l.id===id);if(!lead)return;
@@ -88,7 +112,7 @@ if(me.mr.state==='inactive')done();else{me.mr.onstop=done;me.mr.stop();}};
 async function save(me){me.state='saving';bar();try{
 if(!me.blob.size)throw new Error('empty');
 if(!me.path){const p=me.lead+'/'+crypto.randomUUID()+({'audio/mp4':'.m4a','audio/ogg':'.ogg'}[me.blob.type]||'.webm');const u=await sbClient.storage.from(BUCKET).upload(p,me.blob,{contentType:me.blob.type});if(u.error)throw u.error;me.path=p;}
-const r=await sbClient.from(TABLE).insert({pipeline_id:me.lead,lead_name:me.name,audio_path:me.path,consent_said:true,consent_at:me.yes,seconds:me.secs});if(r.error)throw r.error;
+const r=await sbClient.from(TABLE).insert({pipeline_id:me.lead,lead_name:me.name,audio_path:me.path,consent_said:true,consent_at:me.yes,seconds:me.secs,...(me.file?{source:'iphone'}:{})});if(r.error)throw r.error;
 if(rec===me)end();toast('Call saved on '+(me.name||'the lead'));load(me.lead,true);
 }catch(e){console.warn('save recording',e);if(rec===me){me.state='failed';bar();}}}
 window.recRetry=()=>{if(rec&&rec.state==='failed')save(rec);};
@@ -103,7 +127,9 @@ const meter=`<div class="rc-meter" aria-hidden="true"><i id="rcLevel"></i></div>
 b.innerHTML=head+(rec.state==='asking'?'<p class="rc-note">Press Allow if the browser asks for the microphone.</p>':
 live&&!rec.yes?`<p class="rc-say">Say: "${LINE}"</p>${meter}<div class="rc-acts"><button class="rc-btn yes" onclick="recYes()">They said yes</button><button class="rc-btn" onclick="recNo()">They said no</button></div>`:
 live?`<p class="rc-note">They said yes. Recording.</p>${meter}<div class="rc-acts"><button class="rc-btn go" onclick="recStop()">Stop and save</button><button class="rc-btn" onclick="recBin()">Throw away</button></div>`:
+rec.state==='reading'?'<p class="rc-note">Opening the recording.</p>':
+rec.state==='agree'?'<p class="rc-say">Did they agree to being recorded?</p><div class="rc-acts"><button class="rc-btn yes" onclick="recAgree()">Yes, save it</button><button class="rc-btn" onclick="recRefuse()">No, do not save</button></div>':
 rec.state==='saving'?'<p class="rc-note">Saving. Keep this page open.</p>':
 '<p class="rc-say">Not saved yet. Keep this page open and check the internet.</p><div class="rc-acts"><button class="rc-btn go" onclick="recRetry()">Try again</button><button class="rc-btn" onclick="recBin()">Throw away</button></div>');}
-window.addEventListener('beforeunload',e=>{if(rec&&rec.state!=='asking'){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(rec&&!['asking','reading','agree'].includes(rec.state)){e.preventDefault();e.returnValue='';}});
 })();
