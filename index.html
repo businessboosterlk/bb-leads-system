@@ -942,6 +942,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 .pf-older{font-size:12px;color:var(--text-3);margin-top:8px}
 .pf-older>summary,.pf-all>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2)}
 .pf-older-in{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.pf-tab-none{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--border);border-radius:12px;margin-bottom:12px;font-size:13px;color:var(--text-2)}.pf-tab-none b{color:var(--text);font-size:14px}
+.pf-tab-card{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface-2)}
 .pf-ans{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px}
 .pf-ans b{display:block;font-size:19px;line-height:1.25;color:var(--text);letter-spacing:-.01em}
 .pf-ans div>span{display:block;font-size:13px;line-height:1.45;color:var(--text-2);margin-top:3px}
@@ -1755,6 +1757,19 @@ function pfBody(lead){
 ${pfProof(rows)}<div class="pf-next">${esc(pfNext(rows))}</div>${pfGive(r,lead)}${pfEvery(rows)}
 <details class="pf-older" data-k="link"><summary>The link itself, or make a fresh one</summary><div class="pf-older-in">${rows.map(x=>pfCard({...x,_in:1},false)).join('')}${pfMaker(lead,'d'+lead.id)}</div></details>`;}
 function pfBlock(lead){return `<div id="pfBlock">${pfBody(lead)}</div>`;}
+/* 16 Dec 2026: the Prospect link tab on a lead. Everything the Portfolio Links page shows for this lead (each link with its
+   facts, the link, Copy and Send on WhatsApp), plus the answer, the proof and every visit opened up, and a fresh link at the end. */
+function pfTabBody(lead){
+ if(pfState==='off')return '<div class="pk-muted">Portfolio links are not switched on yet.</div>';
+ if(pfState==='error')return `<div class="pk-muted">Could not read the portfolio links. <button class="pk-textbtn" onclick="loadPfLinks()">Try again</button></div>`;
+ if(pfState!=='ok')return '<div class="pk-muted">Reading the portfolio links</div>';
+ const rows=pfFor(lead);
+ if(!rows.length)return `<div class="pf-tab-none"><b>No prospect link sent to ${esc(lead.name||'this lead')} yet.</b><span>Make one here, send it on WhatsApp and this tab shows when they open it, for how long and what they loved.</span></div>${pfMaker(lead,'t'+lead.id)}`;
+ const a=pfAnswer(rows),r=rows.find(x=>x.code===pfExt)||rows.find(pfLive)||rows[0];
+ return `<div class="pf-ans pf-${a.k}" role="status"><span class="pf-ans-i" aria-hidden="true">${icon(a.k==='yes'?'check':a.k==='wait'?'clock':'xcircle',22)}</span><div><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div></div>
+${pfProof(rows)}<div class="pf-next">${esc(pfNext(rows))}</div>${pfGive(r,lead)}${pfEvery(rows).replace('<details class="pf-all"','<details open class="pf-all"')}
+<div class="dp-sub">${rows.length===1?'The link':'The links, newest first'}</div>${rows.map(x=>`<div class="pf-tab-card">${pfCard({...x,_in:1},false)}</div>`).join('')}
+<div class="dp-sub">Make a fresh link</div>${pfMaker(lead,'t'+lead.id)}`;}
 function pfSub(lead){const rows=pfFor(lead);let t='';if(rows.length){const a=pfAnswer(rows);t=`<span class="badge badge-${a.k==='yes'?'green':a.k==='wait'?'amber':'red'}">${a.sub}</span>`;}else if(pfState==='ok')t='Not sent yet';return `<span id="pfSubBox">${t}</span>`;}
 function pfOpen(lead){return !!(pfFor(lead).length&&!['closed_won','closed_lost'].includes(lead.stage));}
 function pfFold(lead,top){return !!pfFor(lead).length===top?dpFold('Portfolio link',pfSub(lead),pfBlock(lead),pfOpen(lead)):'';}
@@ -1779,7 +1794,9 @@ function pfRepaint(){const c=pfLinks.filter(r=>r.lead!=null||isMaster()).filter(
   if(blk.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
   const open=[...blk.querySelectorAll('details[open][data-k]')].map(d=>d.dataset.k);
   blk.innerHTML=pfBody(l);open.forEach(k=>{const d=blk.querySelector(`details[data-k="${k}"]`);if(d)d.open=true;});
-  const sb_=document.getElementById('pfSubBox');if(sb_)sb_.outerHTML=pfSub(l);}}}
+  const sb_=document.getElementById('pfSubBox');if(sb_)sb_.outerHTML=pfSub(l);}}
+ const tb=document.getElementById('pfTab');if(tb&&currentDetailId){const l=allLeads.find(x=>x.id===currentDetailId);
+  if(l&&!(tb.contains(document.activeElement)&&document.activeElement.tagName==='SELECT'))tb.innerHTML=pfTabBody(l);}}
 function renderPfLinks(){const pg=document.getElementById('page-pflinks');const opts=visibleLeads().filter(l=>!['closed_lost'].includes(l.stage)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="page-label">Sales</div><h1>Portfolio Links</h1><div class="pk-sub">Make a portfolio link for a lead, send it on WhatsApp and see who opened it, for how long and what they loved.</div></div><button class="btn btn-secondary" onclick="pfState='loading';renderPfList();loadPfLinks()">Refresh</button></div>
 <div class="section pk-maker"><div class="section-head"><h3>Make a link for a lead</h3></div><div class="pk-maker-body"><label class="pk-label" for="pfLead">Lead</label><div class="pk-select"><select id="pfLead" onchange="pfPickLead(+this.value)"><option value="">Choose a lead</option>${opts.map(o=>`<option value="${o.id}">${esc(o.name)}${o.contact_name?' · '+esc(o.contact_name):''}</option>`).join('')}</select>${icon('chevron',14)}</div><div id="pfPageMaker"></div></div></div>
@@ -2339,7 +2356,7 @@ const sc=calcScore(lead);const si=stageInfo(lead.stage);const lastAct=acts[0];co
 const closed=['closed_won','closed_lost'].includes(lead.stage);
 const panel=document.getElementById('detailPanel');const keepTop=same?panel.scrollTop:0;
 const hasPhone=!!lead.contact_phone;if(dpTab==='tab-msg'&&!hasPhone)dpTab='tab-prep';
-const tabs=[['tab-prep','Call'],['tab-hist',`History${acts.length+fus.length?' ('+(acts.length+fus.length)+')':''}`],...(hasPhone?[['tab-msg','Messages']]:[]),['tab-intel','Details']];
+const tabs=[['tab-prep','Call'],...(typeof scTab==='function'?[['tab-script','Script']]:[]),['tab-pros','Prospect link'],['tab-hist',`History${acts.length+fus.length?' ('+(acts.length+fus.length)+')':''}`],...(hasPhone?[['tab-msg','Messages']]:[]),['tab-intel','Details']];
 /* a pack that was opened in the last day is the one thing on the Packages fold that must show without a tap */
 let pkgOpen=false,pkgSub='';if(isMaster()){const rows=pkgRowsFor(lead);if(rows.length){pkgSub='<span class="badge badge-green">Opened</span>';pkgOpen=!!(pkgFresh(pkgMerge(rows))&&!closed);}}
 /* LEADS-4, 6 Oct 2026: a tag went into removeTag as a quoted JS string inside onclick, so an apostrophe broke it and a crafted tag could run script; it rides in data-tag now. tel: and mailto: carried the raw database value and are escaped. */
@@ -2370,6 +2387,8 @@ ${pfFold(lead,false)}
 ${dpFold('Quote','Presence, Demand or both, as a PDF',qBlock(lead),false)}
 ${dpFold('Packages link',pkgSub,pkgBlock(lead),pkgOpen)}
 </div>
+${typeof scTab==='function'?`<div class="dp-tab-pane${dpTab==='tab-script'?' active':''}" id="tab-script">${scTab(lead)}</div>`:''}
+<div class="dp-tab-pane${dpTab==='tab-pros'?' active':''}" id="tab-pros"><div id="pfTab">${pfTabBody(lead)}</div></div>
 <div class="dp-tab-pane${dpTab==='tab-hist'?' active':''}" id="tab-hist">
 <div class="dp-sub">Follow-ups <button class="btn btn-sm btn-secondary" onclick="openScheduleFU(${id})">+ Schedule</button></div>
 ${fus.length?fus.map(f=>`<div class="fu-row"><div class="fu-dot" style="background:${f.is_done?'var(--green)':f.due_date<today()?'var(--red)':'var(--amber)'}"></div><div style="flex:1"><div class="fu-when${f.is_done?' done':''}">${esc(fuWhen(f))}</div><div class="fu-note">${esc(f.note||'')}</div></div>${f.is_done?'<span class="badge badge-green">Done</span>':f.due_date<today()?'<span class="badge badge-red">Overdue</span>':'<span class="badge badge-amber">Pending</span>'} ${!f.is_done?`<button class="btn btn-sm btn-success" onclick="completeFU(${f.id}).then(()=>openDetail(${id}))" aria-label="Mark done">✓</button>`:''}</div>`).join(''):'<div class="section-empty">No follow-ups</div>'}
@@ -2431,7 +2450,7 @@ function exportLeadData(id){const lead=allLeads.find(l=>l.id===id);if(!lead)retu
 const data={lead:{...lead},activities:acts,follow_ups:fus,exported_at:new Date().toISOString(),exported_by:currentUser?.name};
 const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`lead-${lead.name.replace(/[^a-zA-Z0-9]/g,'-')}-${today()}.json`;a.click();URL.revokeObjectURL(url);
 auditLog('EXPORT_LEAD',`${lead.name} (ID:${id})`);toast('Lead data exported as JSON');}
-function switchTab(el,id){dpTab=id;el.parentElement.querySelectorAll('.dp-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');el.closest('.detail-panel').querySelectorAll('.dp-tab-pane').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function switchTab(el,id){dpTab=id;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}el.parentElement.querySelectorAll('.dp-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');el.closest('.detail-panel').querySelectorAll('.dp-tab-pane').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
 async function saveIntel(id,f,v){/* LEADS-3, 6 Oct 2026: no demo guard and the result was ignored, so the lead in memory changed while the database did not. */if(demoGuard())return;const d={};const val=v.trim();d[f]=val===''||val==='Click to add...'?null:val;const res=await sbPatch('pipeline',id,d);if(!res)return;const l=allLeads.find(x=>x.id===id);if(l)l[f]=d[f];}
 document.addEventListener('focusin',e=>{if(e.target.classList?.contains('ic-val')&&e.target.textContent.trim()==='Click to add...'){e.target.textContent='';e.target.classList.remove('empty');}});
 document.addEventListener('focusout',e=>{if(e.target.classList?.contains('ic-val')&&!e.target.textContent.trim()){e.target.textContent='Click to add...';e.target.classList.add('empty');}});
@@ -4385,5 +4404,6 @@ async function alertsMenuTap(){
 <script src="call-screen-data.js"></script>
 <script src="call-screen.js"></script>
 <script src="call-recorder.js"></script>
+<script src="script-tab.js"></script>
 </body>
 </html>
