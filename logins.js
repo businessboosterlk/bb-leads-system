@@ -7,11 +7,14 @@ const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',MARKS='!@
 function pick(n){const max=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=max);return a[0]%n;}
 const S={kind:'words',size:1,pw:'',who:'',people:null,state:'idle',err:'',saved:'',ask:'',busy:false};
 function build(){
+ if(S.kind==='digits'){let d;do{d=Array.from({length:6},()=>pick(10)).join('');}while(/^(\d)\1+$/.test(d)||'0123456789'.includes(d)||'9876543210'.includes(d));return d;}
  if(S.kind==='words'){const out=[];while(out.length<[4,5,6][S.size]){const w=WORDS[pick(WORDS.length)];if(!out.includes(w))out.push(w);}return out.map(w=>w[0].toUpperCase()+w.slice(1)).join('-')+'-'+(10+pick(90));}
  const n=[14,18,24][S.size];let a;do{a=Array.from({length:n-1},()=>CHARS[pick(CHARS.length)]);a.splice(1+pick(n-2),0,MARKS[pick(MARKS.length)]);a=a.join('');}while(!/[A-Z]/.test(a)||!/[a-z]/.test(a)||!/\d/.test(a));return a;
 }
+/* 6 digits is for staff logins only, Thulaib asked for it on 21 Dec 2026. The function holds the same rule. */
+const okPw=(pw,p)=>(pw.length>=12&&pw===pw.trim())||(!!p&&!!p.six&&/^\d{6}$/.test(pw));
 const founder=()=>!!currentUser&&(currentUser.role==='CEO'||currentUser.role==='COO');
-const DEMO=[['th','Thulaib','open',1,0,0],['sh','Shiara','open',0,0,0],['nv','Nirvana','open',0,0,1],['my','Maiyantha','none',1,0,0],['nz','Nuwaizer','open',1,1,0],['pv','Pavith','closed',0,1,0]].map(a=>({code:a[0],name:a[1],state:a[2],last:null,can_set:!!a[3],can_close:!!a[4],shared:!!a[5]}));
+const DEMO=[['th','Thulaib','open',1,0,0],['sh','Shiara','open',0,0,0],['nv','Nirvana','open',0,0,1],['my','Maiyantha','none',1,0,0],['nz','Nuwaizer','open',1,1,0],['pv','Pavith','closed',0,1,0]].map(a=>({code:a[0],name:a[1],state:a[2],last:null,can_set:!!a[3],can_close:!!a[4],shared:!!a[5],six:a[0]==='my'||a[0]==='nz'}));
 async function api(body){await ensureFreshToken();let r;try{r=await fetch(SB_URL_BASE+'/functions/v1/leads-logins',{method:'POST',headers:getHeaders(),body:JSON.stringify(body)});}catch(e){throw new Error('Cannot reach the login service. Check your connection.');}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The login service is not switched on yet.');return j;}
 async function load(){S.state='loading';paint();try{S.people=isDemoMode?DEMO:(await api({action:'list'})).people;S.state='ready';}catch(e){S.state='failed';S.err=e.message;}paint();}
@@ -22,14 +25,15 @@ function seg(label,opts,cur,fn){return `<div class="lg-opt"><span class="lg-lab"
 function note(){const p=person();return `Business Booster Leads System\nhttps://businessboosterlk.github.io/bb-leads-system/\nTap your name: ${p?p.name:''}\nPassword: ${S.pw}`;}
 function paint(){
  const pg=document.getElementById('page-logins');if(!pg||!pg.classList.contains('active'))return;
- const p=person(),can=(S.people||[]).filter(x=>x.can_set&&x.state!=='closed'),mine=p&&currentUser&&p.code===currentUser.code,ok=S.pw.length>=12&&S.pw===S.pw.trim();
+ const p=person(),can=(S.people||[]).filter(x=>x.can_set&&x.state!=='closed'),mine=p&&currentUser&&p.code===currentUser.code,ok=okPw(S.pw,p);
  pg.innerHTML=`<div class="page-header"><div class="page-label">System</div><h1>Logins</h1><div class="page-sub">Build a password, then save it as someone's login.</div></div>
 <div class="lg-grid"><section class="lg-card" id="lgBuilder"><h2>Password builder</h2>
-${seg('Style',[['words','Easy to type'],['random','Random']],S.kind,'kind')}
-${seg('Length',S.kind==='words'?[[0,'4 words'],[1,'5 words'],[2,'6 words']]:[[0,'14'],[1,'18'],[2,'24']],S.size,'size')}
+${seg('Style',[['words','Easy to type'],['random','Random'],['digits','6 digits']],S.kind,'kind')}
+${S.kind==='digits'?'<p class="lg-note">Easier to guess than the other two. For staff logins only.</p>':seg('Length',S.kind==='words'?[[0,'4 words'],[1,'5 words'],[2,'6 words']]:[[0,'14'],[1,'18'],[2,'24']],S.size,'size')}
 <label class="lg-lab" for="lgPw">Password</label><textarea id="lgPw" class="lg-pw" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" oninput="BBLogins.typed(this)">${esc(S.pw)}</textarea>
 <div class="lg-acts"><button type="button" class="btn btn-secondary" onclick="BBLogins.fresh()">New one</button><button type="button" class="btn btn-secondary" onclick="BBLogins.copy()">Copy password</button></div>
 <label class="lg-lab" for="lgWho">Save as the login for</label><select id="lgWho" onchange="BBLogins.who(this.value)"${S.state==='ready'?'':' disabled'}><option value="">${S.state==='ready'?'Choose a person':'People not loaded'}</option>${can.map(x=>`<option value="${x.code}"${x.code===S.who?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+${p&&!p.six&&/^\d{6}$/.test(S.pw)?'<p class="lg-note">Your own password needs 12 or more. Pick another style.</p>':''}
 ${mine?'<p class="lg-note">This changes your own password. It is the same one you use for the Command Centre.</p>':p&&p.state==='open'?`<p class="lg-note">${esc(p.name)}'s old password stops working.</p>`:''}
 <button type="button" class="btn btn-primary lg-save${S.busy?' loading':''}" id="lgSave" onclick="BBLogins.save()"${p&&ok&&!S.busy?'':' disabled'}>${p?'Save for '+esc(p.name):'Save login'}</button>
 ${S.saved&&S.saved===S.who?`<div class="lg-done" role="status"><b>Saved. ${esc(p?p.name:'')} can sign in now.</b><span>Copy it before you leave this page. It is not kept anywhere.</span><button type="button" class="btn btn-secondary" onclick="BBLogins.copyNote()">Copy sign-in message</button></div>`:''}</section>
@@ -41,7 +45,7 @@ window.BBLogins={
  leave(){S.pw='';S.who='';S.saved='';S.ask='';S.people=null;S.state='idle';const pg=document.getElementById('page-logins');if(pg)pg.innerHTML='';},
  load,build,
  kind(v){S.kind=v;S.pw=build();S.saved='';paint();},size(v){S.size=+v;S.pw=build();S.saved='';paint();},fresh(){S.pw=build();S.saved='';paint();},
- typed(t){S.pw=t.value.replace(/[\r\n]/g,'');if(t.value!==S.pw)t.value=S.pw;const b=document.getElementById('lgSave');if(b)b.disabled=!(person()&&S.pw.length>=12&&S.pw===S.pw.trim());const d=document.querySelector('.lg-done');if(d)d.remove();S.saved='';},
+ typed(t){S.pw=t.value.replace(/[\r\n]/g,'');if(t.value!==S.pw)t.value=S.pw;const b=document.getElementById('lgSave');if(b)b.disabled=!(person()&&okPw(S.pw,person()));const d=document.querySelector('.lg-done');if(d)d.remove();S.saved='';},
  who(v){S.who=v;S.saved='';paint();},start(c){S.who=c;S.pw=build();S.saved='';paint();document.getElementById('lgBuilder').scrollIntoView({behavior:'smooth',block:'start'});},
  copy(){put(S.pw,'Password copied');},copyNote(){put(note(),'Sign-in message copied');},ask(c){S.ask=c;paint();},
  async save(){const p=person();if(!p||S.busy||demoGuard())return;const code=p.code,pw=S.pw;S.busy=true;paint();try{await api({action:'set',code,password:pw});auditLog('LOGIN_SET',p.name);if(S.pw===pw&&S.who===code)S.saved=code;toast('Login saved for '+p.name);const r=await api({action:'list'}).catch(()=>null);if(r)S.people=r.people;}catch(e){toast(e.message,'error');}S.busy=false;paint();},

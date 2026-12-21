@@ -27,13 +27,14 @@ export function make({ fetch, env }) {
       if (!my) return say(403, { error: 'Only Thulaib and Shiara can manage logins.' });
       const b = await req.json().catch(() => ({})), all = await users(), find = p => all.find(u => (u.email || '').toLowerCase() === p.email);
       const row = c => { const p = PEOPLE[c], u = find(p); return { code: c, name: p.name, state: !u ? 'none' : closed(u) ? 'closed' : 'open', last: u ? u.last_sign_in_at || null : null,
-        can_set: p.kind === 'staff' || c === my, can_close: !!u && (p.kind === 'staff' || p.kind === 'left'), shared: p.kind === 'shared' }; };
+        can_set: p.kind === 'staff' || c === my, can_close: !!u && (p.kind === 'staff' || p.kind === 'left'), shared: p.kind === 'shared', six: p.kind === 'staff' }; };
       if (b.action === 'list') return say(200, { people: Object.keys(PEOPLE).map(row) });
       const p = typeof b.code === 'string' && Object.hasOwn(PEOPLE, b.code) ? PEOPLE[b.code] : null; if (!p) return say(400, { error: 'Which person?' });
       let u = find(p);
       if (b.action === 'set') {
         if (!row(b.code).can_set) return say(403, { error: p.name + "'s password cannot be changed here." });
-        const pw = b.password; if (typeof pw !== 'string' || pw.length < 12 || pw !== pw.trim()) return say(400, { error: 'Use at least 12 characters, with no space at either end.' });
+        const pw = b.password, six = p.kind === 'staff' && /^\d{6}$/.test(pw); /* 6 digits: staff only, Thulaib 21 Dec 2026 */
+        if (typeof pw !== 'string' || pw !== pw.trim() || (pw.length < 12 && !six)) return say(400, { error: p.kind === 'staff' ? 'Use 6 digits, or at least 12 characters with no space at either end.' : 'Use at least 12 characters, with no space at either end.' });
         if (new TextEncoder().encode(pw).length > 72) return say(400, { error: 'That password is too long.' });
         if (u && closed(u)) return say(409, { error: 'This login is closed. Reopen it first.' });
         if (u) await call('PUT', '/auth/v1/admin/users/' + u.id, { password: pw });
