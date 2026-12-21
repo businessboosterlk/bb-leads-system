@@ -1148,7 +1148,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 <div class="form-row"><label>Next step</label><input id="act_next" placeholder="What should happen next?"></div>
 <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px">
 <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--accent)"><input type="checkbox" id="act_schedFu" checked style="width:auto;accent-color:var(--accent)"> Schedule follow-up</label>
-<div id="fuFields" style="margin-top:12px"><div class="form-row2"><div class="form-row"><label>Date</label><input type="date" id="act_fuDate"></div><div class="form-row"><label>Time</label><input type="time" id="act_fuTime"></div></div><div class="form-row"><label>Note</label><input id="act_fuNote" placeholder="What to do on follow-up"></div></div>
+<div id="fuFields" style="margin-top:12px"><div class="form-row2"><div class="form-row"><label>Date</label><input type="date" id="act_fuDate"></div><div class="form-row"><label>Time</label><input type="time" id="act_fuTime"></div></div><div id="act_fuRead" role="status" style="margin:-6px 0 12px;font-size:12px;color:var(--text-2)" hidden></div><div class="form-row"><label>Note</label><input id="act_fuNote" placeholder="What to do on follow-up"></div></div>
 </div>
 <div id="stageSuggest"></div>
 </div>
@@ -2559,7 +2559,7 @@ const tom=new Date();tom.setDate(tom.getDate()+2);document.getElementById('act_f
 document.getElementById('stageSuggest').innerHTML='';micStop();renderRecentNotes();
 document.getElementById('act_type').onchange=()=>checkStageSuggest(l);checkStageSuggest(l);
 document.getElementById('act_schedFu').onchange=function(){document.getElementById('fuFields').style.display=this.checked?'block':'none';};
-openModal('activityModal');}
+if(window.CallTime)CallTime.reset();openModal('activityModal');}
 /* 25 Nov 2026: the last five different notes this person logged sit above "What happened?". One tap fills the note and sets the
    Type and Outcome that note had, because "N/A 1 AFTER PROPOSAL SENT" is always a Note with No Answer. Team notes fill in when they have fewer than five. */
 let recentNotePicks=[];
@@ -2569,7 +2569,7 @@ recentNotePicks=mine.concat(team).slice(0,5);
 document.getElementById('actRecent').innerHTML=recentNotePicks.map((a,i)=>`<button type="button" class="recent-note" onclick="useRecentNote(${i})" title="${esc(a.summary)}">${esc(a.summary.trim())}</button>`).join('');}
 function useRecentNote(i){const a=recentNotePicks[i];if(!a)return;const ta=document.getElementById('act_summary');ta.value=a.summary.trim();
 const ty=document.getElementById('act_type'),oc=document.getElementById('act_outcome');if(a.type&&[...ty.options].some(o=>o.value===a.type)){ty.value=a.type;ty.onchange&&ty.onchange();}if(a.outcome&&[...oc.options].some(o=>o.value===a.outcome))oc.value=a.outcome;
-ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}
+ta.dispatchEvent(new Event('input'));ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}
 /* 25 Nov 2026: speak a note. The browser's own speech-to-text (Chrome and Safari), no outside service and no cost, so it cannot break
    the way Gemini did (bb-leads-no-ai-decision). Where the browser has none the button never shows and typing works as before. */
 const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRec)document.documentElement.classList.add('has-speech');
@@ -2581,7 +2581,7 @@ function micToggle(btn){if(micBtn===btn){micStop();return;}micStop();if(!SpeechR
 const ta=document.getElementById(btn.dataset.for);const base=ta.value.replace(/\s+$/,'');let finals='';const rec=new SpeechRec();
 rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;
 rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finals+=(finals?' ':'')+r[0].transcript.trim();else interim+=r[0].transcript;}
-const spoken=(finals+(interim?' '+interim.trim():'')).trim();ta.value=base+(base&&spoken?' ':'')+spoken;ta.scrollTop=ta.scrollHeight;};
+const spoken=(finals+(interim?' '+interim.trim():'')).trim();ta.value=base+(base&&spoken?' ':'')+spoken;ta.dispatchEvent(new Event('input'));ta.scrollTop=ta.scrollHeight;};
 rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Microphone is blocked. Allow it for this site in the browser settings','error');else if(e.error!=='no-speech'&&e.error!=='aborted')toast('Could not hear that. Tap the mic and try again','error');};
 rec.onend=()=>{if(micRec===rec)micStop();};
 try{rec.start();}catch(e){toast('Could not start the microphone','error');return;}
@@ -2589,6 +2589,7 @@ micRec=rec;micBtn=btn;btn.classList.add('on');btn.setAttribute('aria-pressed','t
 function checkStageSuggest(l){const t=document.getElementById('act_type').value;let sg=null;if(t==='proposal'&&l.stage!=='proposal_sent')sg={s:'proposal_sent',l:'Proposal Sent'};else if(t==='meeting'&&['new_lead','contacted'].includes(l.stage))sg={s:'discovery',l:'Discovery'};
 document.getElementById('stageSuggest').innerHTML=sg?`<div class="suggest-bar"><span class="sg-text">${icon('lightbulb',14)} Move to <strong>${sg.l}</strong>?</span><button class="btn btn-sm btn-primary" onclick="this.dataset.stage='${sg.s}';this.textContent='✓ Will move';this.disabled=true">Yes</button></div>`:'';}
 async function saveActivity(){micStop();if(demoGuard())return;if(!activityLeadId)return;const sum=document.getElementById('act_summary').value.trim();if(!sum){toast('Summary required','error');return;}
+const fromNote=!!window.CallTime&&CallTime.fromNote();let fuStuck=false;/* read before any await: the sheet's state is the one being saved */
 const data={pipeline_id:activityLeadId,type:document.getElementById('act_type').value,summary:sum,outcome:document.getElementById('act_outcome').value,talking_points:document.getElementById('act_talking').value.trim()||null,pain_points_discovered:document.getElementById('act_pain').value.trim()||null,objections_raised:document.getElementById('act_obj').value.trim()||null,next_step:document.getElementById('act_next').value.trim()||null,logged_by:currentUser?.name?.toUpperCase()};
 /* Repair 7 Oct 2026: the activity was inserted before the pipeline PATCH, so a failed PATCH said "Nothing was saved" over a saved activity and a second tap logged it twice. The PATCH now runs first and counts the activity about to be saved. */
 const upd={last_contact_at:new Date().toISOString()};if(data.next_step)upd.next_action=data.next_step;
@@ -2600,8 +2601,12 @@ if(!(lead?.tags||[]).includes(PF_HAND_TAG))upd.temperature=pc>=2||ac>=4?'hot':ac
 const sgBtn=document.querySelector('#stageSuggest .btn-primary');if(sgBtn?.dataset?.stage){upd.stage=sgBtn.dataset.stage;upd.stage_changed_at=new Date().toISOString();}
 /* LEADS-3, 6 Oct 2026: this result was ignored, so "Activity logged" showed while the lead itself was unchanged. sbPatch has already said why. */const updRes=await sbPatch('pipeline',activityLeadId,upd);if(!updRes)return;if(lead)Object.assign(lead,upd);
 const r=await sbPost('lead_activities',data);if(!r){/* the helper already reported the real reason */0;return;}allActivities.unshift(r[0]);todayActCount++;
-if(document.getElementById('act_schedFu').checked){const fd=document.getElementById('act_fuDate').value;if(fd){const fu={pipeline_id:activityLeadId,due_date:fd,due_time:document.getElementById('act_fuTime').value||null,note:document.getElementById('act_fuNote').value.trim()||data.next_step||'Follow up',created_by:currentUser?.name?.toUpperCase()};const fr=await sbPost('lead_follow_ups',fu);if(fr)allFollowUps.push(fr[0]);}}
-closeModal('activityModal');toast('Activity logged ✓');auditLog('LOG_ACTIVITY',`${data.type} on lead ID:${activityLeadId}`);updateFUBadge();
+if(document.getElementById('act_schedFu').checked){const fd=document.getElementById('act_fuDate').value;if(fd){const fu={pipeline_id:activityLeadId,due_date:fd,due_time:document.getElementById('act_fuTime').value||null,note:document.getElementById('act_fuNote').value.trim()||data.next_step||'Follow up',created_by:currentUser?.name?.toUpperCase()};
+/* 21 Dec 2026: a time read from the note MOVES the lead's earliest open follow-up (never a meeting reminder), so one call is never booked twice. Its note changes only when the sheet gives one. */
+const keep=fromNote?allFollowUps.filter(f=>f.pipeline_id===data.pipeline_id&&!f.is_done&&!/^Send the meeting reminder/.test(f.note||'')).sort((x,y)=>((x.due_date||'')+(x.due_time||'')).localeCompare((y.due_date||'')+(y.due_time||'')))[0]:null;
+if(keep){const note=document.getElementById('act_fuNote').value.trim()||data.next_step;const ch={due_date:fu.due_date,due_time:fu.due_time,...(note?{note}:{})};const ok=await sbPatch('lead_follow_ups',keep.id,ch);if(ok)Object.assign(keep,ok[0]||ch);else if(!currentUser){closeModal('activityModal');return;}else fuStuck=true;}
+else{const fr=await sbPost('lead_follow_ups',fu);if(fr)allFollowUps.push(fr[0]);}}}
+closeModal('activityModal');toast(fuStuck?'Activity logged · the follow-up did not move, check it':'Activity logged ✓',fuStuck?'error':undefined);auditLog('LOG_ACTIVITY',`${data.type} on lead ID:${activityLeadId}`);updateFUBadge();
 const pg=document.querySelector('.page.active')?.id?.replace('page-','');if(pg)nav(pg);if(currentDetailId===activityLeadId)openDetail(activityLeadId);}
 
 /* ===== FOLLOW-UP ===== */
@@ -4505,5 +4510,6 @@ async function alertsMenuTap(){
 <script src="call-recorder.js"></script>
 <script src="script-tab.js"></script>
 <script src="live-refresh.js?v=1"></script>
+<script src="call-time.js?v=1"></script>
 </body>
 </html>
