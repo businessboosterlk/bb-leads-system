@@ -1080,6 +1080,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 <div class="sb-link" data-page="hours" onclick="nav('hours')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Hours Log</div>
 <div class="sb-section master-only">System</div>
 <div class="sb-link master-only" data-page="agents" onclick="nav('agents')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Agents<span class="sb-badge" id="sbAgentsBadge" style="display:none">0</span></div>
+<div class="sb-link master-only" data-page="logins" onclick="nav('logins')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>Logins</div>
 <div class="sb-footer">
 <div class="sb-user"><div class="sb-avatar" id="userAvatar">TH</div><div><div class="sb-uname" id="userName">Thulaib</div><div class="sb-urole" id="userRole">CEO</div></div></div>
 <button class="sb-theme master-only" onclick="showAuditLog()" style="margin-bottom:0"><span style="display:inline-flex;color:var(--text-3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg></span> Audit Log</button>
@@ -1103,6 +1104,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 <div class="page" id="page-analytics"></div>
 <div class="page" id="page-hours"></div>
 <div class="page" id="page-agents"></div>
+<div class="page" id="page-logins"></div>
 </div>
 </div>
 
@@ -1122,7 +1124,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);background:va
 <div class="form-row2"><div class="form-row"><label>Phone</label><input id="al_phone" placeholder="+94 77 123 4567"></div><div class="form-row"><label>Email</label><input id="al_email" placeholder="email@company.com"></div></div>
 <div class="form-row2"><div class="form-row"><label>Industry</label><select id="al_industry"><option value="">Select...</option><option>Automotive</option><option>Food & Beverage</option><option>Fashion</option><option>Technology</option><option>Real Estate</option><option>Education</option><option>Healthcare</option><option>Hospitality</option><option>Retail</option><option>Service</option><option>Construction</option><option>Finance</option><option>Fitness</option><option>Beauty</option><option>Legal</option><option>Other</option></select></div><div class="form-row"><label>Source</label><select id="al_source"><option value="social_media">Social Media</option><option value="website">Website</option><option value="referral">Referral</option><option value="cold_call">Cold Call</option><option value="walk_in">Walk-in</option><option value="other">Other</option></select></div></div>
 <div class="form-row2"><div class="form-row"><label>Estimated Value (LKR)</label><input type="number" id="al_value" placeholder="150000"></div><div class="form-row"><label>Package Interest</label><select id="al_package"><option value="">Not sure yet</option><option>Studio (150K)</option><option>Managed (220K)</option><option>Apex (440K)</option><option>Website build (350K once)</option><option>SEO (from 65K)</option></select></div></div>
-<div class="form-row2"><div class="form-row master-only"><label>Assign To</label><select id="al_owner"><option value="th">Thulaib</option><option value="sh">Shiara</option><option value="pv">Pavith</option><option value="nv">Nirvana</option></select></div><div class="form-row"><label>Stage</label><select id="al_stage"><option value="new_lead">New Lead</option><option value="contacted">Contacted</option><option value="discovery">Discovery</option></select></div></div>
+<div class="form-row2"><div class="form-row master-only"><label>Assign To</label><select id="al_owner"><option value="th">Thulaib</option><option value="sh">Shiara</option><option value="nv">Nirvana</option><option value="my">Maiyantha</option><option value="nz">Nuwaizer</option></select></div><div class="form-row"><label>Stage</label><select id="al_stage"><option value="new_lead">New Lead</option><option value="contacted">Contacted</option><option value="discovery">Discovery</option></select></div></div>
 <div class="form-row"><label>Tags</label><input id="al_tags" placeholder="e.g. urgent, vip, follow-up (comma separated)"></div>
 <div class="form-row"><label>Notes</label><textarea id="al_notes" placeholder="First impressions..."></textarea></div>
 </div>
@@ -1277,8 +1279,8 @@ async function ensureFreshToken(){
    PIN now says WHO you are, exactly like a username, and the password you type
    is what the database actually checks. A PIN in public source was never a
    lock, it was a label on a door. */
-const PIN_AUTH={1031:{email:'thulaib@bb-leads.app',name:'Thulaib',code:'th',role:'CEO'},1006:{email:'shiara@bb-leads.app',name:'Shiara',code:'sh',role:'COO'},1111:{email:'pavith@bb-leads.app',name:'Pavith',code:'pv',role:'Manager'},2222:{email:'nirvana@bb-leads.app',name:'Nirvana',code:'nv',role:'Staff'}};
-const USERS={1031:{name:'Thulaib',code:'th',role:'CEO'},1006:{name:'Shiara',code:'sh',role:'COO'},1111:{name:'Pavith',code:'pv',role:'Manager'},2222:{name:'Nirvana',code:'nv',role:'Staff'}};
+const PIN_AUTH={1031:{email:'thulaib@bb-leads.app',name:'Thulaib',code:'th',role:'CEO'},1006:{email:'shiara@bb-leads.app',name:'Shiara',code:'sh',role:'COO'},2222:{email:'nirvana@bb-leads.app',name:'Nirvana',code:'nv',role:'Staff'},3333:{email:'maiyantha@bb-leads.app',name:'Maiyantha',code:'my',role:'Staff'},4444:{email:'nuwaizer@bb-leads.app',name:'Nuwaizer',code:'nz',role:'Staff'}};
+const USERS={1031:{name:'Thulaib',code:'th',role:'CEO'},1006:{name:'Shiara',code:'sh',role:'COO'},2222:{name:'Nirvana',code:'nv',role:'Staff'},3333:{name:'Maiyantha',code:'my',role:'Staff'},4444:{name:'Nuwaizer',code:'nz',role:'Staff'}};
 const STAGES=[{key:'new_lead',label:'New Lead',color:'var(--blue)',dot:'blue'},{key:'contacted',label:'Contacted',color:'var(--amber)',dot:'amber'},{key:'discovery',label:'Discovery',color:'var(--accent)',dot:'accent'},{key:'proposal_sent',label:'Proposal Sent',color:'var(--pink)',dot:'pink'},{key:'negotiation',label:'Negotiation',color:'var(--purple)',dot:'purple'}];
 const CLOSED_STAGES=[{key:'closed_won',label:'Closed Won',color:'var(--green)',dot:'green'},{key:'closed_lost',label:'Lost',color:'var(--red)',dot:'red'},{key:'on_hold',label:'On Hold',color:'var(--grey)',dot:'grey'}];
 const ALL_STAGES=[...STAGES,...CLOSED_STAGES];
@@ -1380,7 +1382,7 @@ function visibleLeads(){return scopedLeads().filter(l=>!l.archived_at);}
 /* 5 Oct 2026: an archived lead's open follow-ups are not work. Every count of follow-ups reads this. */
 function liveFUs(){const ids=new Set(visibleLeads().map(l=>l.id));return allFollowUps.filter(f=>ids.has(f.pipeline_id));}
 function archivedLeads(){return scopedLeads().filter(l=>l.archived_at);}
-const MASTER_ONLY_PAGES=['revenue','analytics','agents','pkglinks'];
+const MASTER_ONLY_PAGES=['revenue','analytics','agents','pkglinks','logins'];
 let currentDetailId=null,activityLeadId=null,convertLeadId=null,lostLeadId=null,fuLeadId=null,lostFromCall=false,meetLeadId=null,meetSaving=false;
 let editingLeadId=null,csvData=null;
 let todayActCount=0;
@@ -1513,7 +1515,7 @@ document.getElementById('loginErr').textContent='Wrong PIN or password';loginBtn
 /* THE BYPASS THAT USED TO SIT HERE. If supabase-js failed to load, this logged anyone with a PIN straight into the app on the strength of the PIN alone. It reached no data, because there is no token and RLS refuses, but being inside a system you cannot authenticate to is not a state worth having, and blocking one script is not hard. No client, no sign-in. */document.getElementById('loginErr').textContent='Cannot reach the sign-in service. Check your connection and reload.';loginBtn.classList.remove('loading');loginBtn.disabled=false;}
 /* scope local, 15 Dec 2026 (Command Centre L-CC-054). With no scope supabase-js signs the account out EVERYWHERE: the founders use one account
    for Leads and the Command Centre, so leaving Leads threw them out of the Command Centre on every device, with nothing said there. */
-async function signOut(){auditLog('LOGOUT',`${currentUser?.name}`);if(sbClient)await sbClient.auth.signOut({scope:'local'}).catch(()=>{});authToken=null;localStorage.removeItem('bb_leads_user');currentUser=null;isDemoMode=false;document.getElementById('demoBanner').classList.remove('show');document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';renderWho();document.getElementById('loginPin').value='';document.getElementById('loginPw').value='';document.getElementById('loginPin').focus();}
+async function signOut(){if(window.BBLogins)BBLogins.leave();auditLog('LOGOUT',`${currentUser?.name}`);if(sbClient)await sbClient.auth.signOut({scope:'local'}).catch(()=>{});authToken=null;localStorage.removeItem('bb_leads_user');currentUser=null;isDemoMode=false;document.getElementById('demoBanner').classList.remove('show');document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';renderWho();document.getElementById('loginPin').value='';document.getElementById('loginPw').value='';document.getElementById('loginPin').focus();}
 document.getElementById('loginPin').addEventListener('input',function(){if(this.value.length===4)doLogin();});
 document.getElementById('loginPin').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
 
@@ -1548,7 +1550,7 @@ function demoGuard(){if(isDemoMode){toast('Demo mode - read only','error');retur
 function updateFUBadge(){const c=liveFUs().filter(f=>!f.is_done&&f.due_date<=today()).length;const b=document.getElementById('sbFuBadge');if(c>0){b.textContent=c;b.style.display='inline';}else{b.style.display='none';}}
 
 /* ===== NAV ===== */
-function nav(page){if(MASTER_ONLY_PAGES.includes(page)&&!isMaster())page='dashboard';document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.sb-link').forEach(l=>l.classList.remove('active'));const pg=document.getElementById('page-'+page);if(pg)pg.classList.add('active');const ln=document.querySelector(`.sb-link[data-page="${page}"]`);if(ln)ln.classList.add('active');closeSidebar();if(page==='dashboard')renderDashboard();else if(page==='pipeline')renderPipeline();else if(page==='leads')renderLeads();else if(page==='pkglinks')renderPkgLinks();else if(page==='pflinks')renderPfLinks();else if(page==='playbook')renderPlaybook();else if(page==='revenue')renderRevenue();else if(page==='analytics')renderAnalytics();else if(page==='hours')renderHours();else if(page==='agents')renderAgents();}
+function nav(page){if(MASTER_ONLY_PAGES.includes(page)&&!isMaster())page='dashboard';if(page!=='logins'&&window.BBLogins)BBLogins.leave();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.sb-link').forEach(l=>l.classList.remove('active'));const pg=document.getElementById('page-'+page);if(pg)pg.classList.add('active');const ln=document.querySelector(`.sb-link[data-page="${page}"]`);if(ln)ln.classList.add('active');closeSidebar();if(page==='dashboard')renderDashboard();else if(page==='pipeline')renderPipeline();else if(page==='leads')renderLeads();else if(page==='pkglinks')renderPkgLinks();else if(page==='pflinks')renderPfLinks();else if(page==='playbook')renderPlaybook();else if(page==='revenue')renderRevenue();else if(page==='analytics')renderAnalytics();else if(page==='hours')renderHours();else if(page==='agents')renderAgents();else if(page==='logins'&&window.BBLogins)BBLogins.render();}
 function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sbOverlay').classList.toggle('open');}
 function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sbOverlay').classList.remove('open');}
 
@@ -1596,7 +1598,7 @@ function daysSinceContact(l){let t;if(l.last_contact_at)t=l.last_contact_at;else
 function stageInfo(k){return ALL_STAGES.find(s=>s.key===k)||ALL_STAGES[0];}
 function stageBadge(k){const s=stageInfo(k);return `<span class="badge badge-${s.dot}">${s.label}</span>`;}
 function sourceBadge(s){return `<span class="badge badge-grey">${SOURCES[s]||s||'?'}</span>`;}
-function ownerLabel(c){if(!c)return'-';const cl=c.toLowerCase();return cl==='th'||cl==='thulaib'?'Thulaib':cl==='sh'||cl==='shiara'?'Shiara':cl==='pv'||cl==='pavith'?'Pavith':cl==='nv'||cl==='nirvana'?'Nirvana':c;}
+function ownerLabel(c){if(!c)return'-';const cl=c.toLowerCase();return cl==='th'||cl==='thulaib'?'Thulaib':cl==='sh'||cl==='shiara'?'Shiara':cl==='pv'||cl==='pavith'?'Pavith':cl==='nv'||cl==='nirvana'?'Nirvana':cl==='my'||cl==='maiyantha'?'Maiyantha':cl==='nz'||cl==='nuwaizer'?'Nuwaizer':c;}
 function ownerAvatar(c){return `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent),#ea580c);color:#fff;font-size:9px;font-weight:700;font-family:Poppins">${(c||'?').toUpperCase().substring(0,2)}</span>`;}
 function fmtValue(v){if(v==null||v===''||v===undefined)return'-';v=Number(v);if(isNaN(v)||v===0)return'-';if(v>=1e6)return'LKR '+(v/1e6).toFixed(1)+'M';if(v>=1e3)return'LKR '+(v/1e3).toFixed(0)+'K';return'LKR '+v;}
 function fmtDate(d){if(!d)return'-';return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
@@ -2133,7 +2135,7 @@ function pipeScrollBack(k){const main=document.querySelector('.main');const b=do
 function renderPipeline(){
 const pg=document.getElementById('page-pipeline');
 const keep=pg.querySelector('#pipeBody')?pipeScrollKeep():null;
-const owners=[['th','Thulaib'],['sh','Shiara'],['pv','Pavith'],['nv','Nirvana']];
+const owners=[['th','Thulaib'],['sh','Shiara'],['nv','Nirvana'],['my','Maiyantha'],['nz','Nuwaizer']];
 pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="page-label">Sales</div><h1>${isMaster()?'Pipeline Board':'My Pipeline'}</h1></div><div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="openCSVImport()">${icon('import',14)} Import</button><button class="btn btn-primary" onclick="openAddLead()">+ Add Lead</button></div></div>
 <div class="lv-bar"></div>
 <div class="leads-toolbar pipe-toolbar"><div class="search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Business name or number" id="pipeSearch" value="${esc(pipeFilter.q)}" oninput="pipeFilter.q=this.value;renderPipeBody()"><button type="button" class="search-clear" onclick="searchClear(this)" aria-label="Clear search" title="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
@@ -2264,7 +2266,7 @@ pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;ju
 <div class="leads-toolbar"><div class="search-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Business name or number" id="leadSearch" oninput="filterLeadsTable()"><button type="button" class="search-clear" onclick="searchClear(this)" aria-label="Clear search" title="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
 <div class="lt-filters"><select id="filterTemp" onchange="filterLeadsTable()" aria-label="Colour"><option value="">All colours</option><option value="hot">Green</option><option value="warm">Orange</option><option value="cold">Red</option></select><select id="filterStage" onchange="filterLeadsTable()"><option value="">All Stages</option>${ALL_STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('')}</select>
 <select id="filterSource" onchange="filterLeadsTable()"><option value="">All Sources</option>${Object.entries(SOURCES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-${isMaster()?`<select id="filterOwner" onchange="filterLeadsTable()"><option value="">All Owners</option><option value="th">Thulaib</option><option value="sh">Shiara</option><option value="pv">Pavith</option><option value="nv">Nirvana</option></select>`:''}
+${isMaster()?`<select id="filterOwner" onchange="filterLeadsTable()"><option value="">All Owners</option><option value="th">Thulaib</option><option value="sh">Shiara</option><option value="nv">Nirvana</option><option value="my">Maiyantha</option><option value="nz">Nuwaizer</option></select>`:''}
 <button id="archToggle" class="btn btn-sm btn-secondary" onclick="leadsShowArchived=!leadsShowArchived;document.getElementById('archToggle').classList.toggle('btn-primary',leadsShowArchived);document.getElementById('archToggle').classList.toggle('btn-secondary',!leadsShowArchived);filterLeadsTable();">${icon('clipboard',13)} Archived${archivedLeads().length?` (${archivedLeads().length})`:''}</button></div></div>
 <div class="section"><div class="section-body" style="overflow-x:auto"><table class="leads-table"><thead><tr><th data-sort="name" onclick="sortLeadsTable('name')" style="cursor:pointer">Lead <span class="sort-arrow"></span></th><th data-sort="stage" onclick="sortLeadsTable('stage')" style="cursor:pointer">Stage <span class="sort-arrow"></span></th><th data-sort="source" onclick="sortLeadsTable('source')" style="cursor:pointer">Source <span class="sort-arrow"></span></th><th data-sort="camp" onclick="sortLeadsTable('camp')" style="cursor:pointer">Campaign <span class="sort-arrow"></span></th><th data-sort="value" onclick="sortLeadsTable('value')" style="cursor:pointer">Value <span class="sort-arrow"></span></th><th data-sort="score" onclick="sortLeadsTable('score')" style="cursor:pointer">Score <span class="sort-arrow"></span></th><th data-sort="owner" onclick="sortLeadsTable('owner')" style="cursor:pointer">Owner <span class="sort-arrow"></span></th><th data-sort="last" onclick="sortLeadsTable('last')" style="cursor:pointer">Last <span class="sort-arrow"></span></th><th data-sort="days" onclick="sortLeadsTable('days')" style="cursor:pointer">Days <span class="sort-arrow"></span></th></tr></thead><tbody id="leadsBody"></tbody></table></div></div>`;
 filterLeadsTable();
@@ -2847,8 +2849,8 @@ const stageFlow=STAGES.slice(0,-1).map((s,i)=>{const next=STAGES[i+1];const inSt
 const flowWithData=stageFlow.filter(s=>parseInt(s.rate)>=0);
 const bottleneck=flowWithData.length?flowWithData.reduce((min,s)=>parseInt(s.rate)<parseInt(min.rate)?s:min):null;
 // Leaderboard: rank team by revenue won
-const _nm={'th':'THULAIB','sh':'SHIARA','pv':'PAVITH','nv':'NIRVANA'};
-const leaders=['th','sh','pv','nv'].map(o=>{const ol=_AL.filter(l=>{if(!l.owner)return false;const ow=l.owner.toLowerCase();return ow===o||ow===_nm[o].toLowerCase();});const ow=ol.filter(l=>l.stage==='closed_won');const wonVal=ow.reduce((s,l)=>s+(l.estimated_value||0),0);const oa=allActivities.filter(a=>a.logged_by===_nm[o]).length;return{o,leads:ol.length,won:ow.length,wonVal,acts:oa};}).sort((a,b)=>b.wonVal-a.wonVal||b.won-a.won);
+const _nm={'th':'THULAIB','sh':'SHIARA','nv':'NIRVANA','my':'MAIYANTHA','nz':'NUWAIZER'};
+const leaders=['th','sh','nv','my','nz'].map(o=>{const ol=_AL.filter(l=>{if(!l.owner)return false;const ow=l.owner.toLowerCase();return ow===o||ow===_nm[o].toLowerCase();});const ow=ol.filter(l=>l.stage==='closed_won');const wonVal=ow.reduce((s,l)=>s+(l.estimated_value||0),0);const oa=allActivities.filter(a=>a.logged_by===_nm[o]).length;return{o,leads:ol.length,won:ow.length,wonVal,acts:oa};}).sort((a,b)=>b.wonVal-a.wonVal||b.won-a.won);
 const maxWonVal=Math.max(...leaders.map(l=>l.wonVal),1);
 pg.innerHTML=`<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="page-label">Analytics</div><h1>Performance</h1></div><div style="display:flex;gap:6px">${[{v:'all',l:'All Time'},{v:'7d',l:'7 Days'},{v:'30d',l:'30 Days'},{v:'90d',l:'90 Days'}].map(p=>`<button class="btn btn-sm ${analyticsPeriod===p.v?'btn-primary':'btn-secondary'}" onclick="analyticsPeriod='${p.v}';renderAnalytics()">${p.l}</button>`).join('')}</div></div>
 <div class="stats-row">
@@ -2884,7 +2886,7 @@ const isStaff=currentUser.role==='Staff';
 const pg=document.getElementById('page-hours');
 const HOURS_KEY='bb_hours_log';
 const hoursLog=JSON.parse(localStorage.getItem(HOURS_KEY)||'{}');
-const allCodes=['th','sh','pv','nv'];
+const allCodes=['th','sh','nv','my','nz'];
 const myCodes=isStaff?[currentUser.code]:allCodes;
 
 // Build last 14 days
@@ -2986,7 +2988,7 @@ const d=document.getElementById('hrs_date').value;if(!d){toast('Select a date','
 const log=JSON.parse(localStorage.getItem(HOURS_KEY)||'{}');
 if(!log[d])log[d]={};
 const isStaff=currentUser.role==='Staff';
-const codes=isStaff?[currentUser.code]:['th','sh','pv','nv'];
+const codes=isStaff?[currentUser.code]:['th','sh','nv','my','nz'];
 codes.forEach(c=>{const inp=document.getElementById(`hrs_h_${c}`);if(inp&&inp.value!==''){log[d][c]=parseFloat(inp.value)||0;}});
 localStorage.setItem(HOURS_KEY,JSON.stringify(log));
 toast('Hours saved');
@@ -4493,6 +4495,7 @@ async function alertsMenuTap(){
 </script>
 <script src="call-screen-data.js"></script>
 <script src="call-screen.js"></script>
+<script src="logins.js?v=1"></script>
 <script src="call-recorder.js"></script>
 <script src="script-tab.js"></script>
 </body>
